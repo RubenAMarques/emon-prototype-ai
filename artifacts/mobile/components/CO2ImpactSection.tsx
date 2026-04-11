@@ -6,9 +6,9 @@ import { useColors } from "@/hooks/useColors";
 
 const MOCK = {
   lifetimeKg: "1,245",
-  lifetimeSince: "April 2024 – April 2026",
+  lifetimeSince: "April 2024",
   monthlyKg: 45,
-  monthlyVsPrior: "18% more than last month",
+  monthlyVsPrior: "↓18% vs last month",
   bars: [
     { month: "Nov", kg: 28 },
     { month: "Dec", kg: 31 },
@@ -18,7 +18,7 @@ const MOCK = {
     { month: "Apr", kg: 45 },
   ],
   kmEquivalent: "2,400",
-  kmContext: "Compared to an equivalent gas boiler at your usage level",
+  kmContext: "Heat pumps produce 3–4× less CO₂ than direct electric heating at your efficiency level",
 };
 
 const BAR_MAX = Math.max(...MOCK.bars.map((b) => b.kg));
@@ -36,18 +36,19 @@ export default function CO2ImpactSection() {
         <Text style={styles.heroNumber}>
           {MOCK.lifetimeKg} kg CO₂
         </Text>
-        <Text style={[styles.heroLabel, { color: colors.foreground }]}>saved since you connected</Text>
-        <Text style={[styles.heroSecondary, { color: colors.mutedForeground }]}>{MOCK.lifetimeSince}</Text>
+        <Text style={[styles.heroLabel, { color: colors.mutedForeground }]}>
+          total since you connected · {MOCK.lifetimeSince}
+        </Text>
       </View>
 
       {/* ── Card 1: This month ── */}
       <View style={[styles.card, { backgroundColor: colors.card, borderRadius: colors.radius }]}>
         <Text style={[styles.cardTitle, { color: colors.foreground }]}>This month</Text>
 
-        <Text style={styles.monthlyHeadline}>{MOCK.monthlyKg} kg saved this month</Text>
+        <Text style={styles.monthlyHeadline}>45 kg CO₂ this month</Text>
 
         <View style={styles.priorRow}>
-          <Ionicons name="arrow-up" size={14} color={GREEN} style={{ marginRight: 4 }} />
+          <Ionicons name="arrow-down" size={14} color={GREEN} style={{ marginRight: 4 }} />
           <Text style={styles.priorText}>{MOCK.monthlyVsPrior}</Text>
         </View>
 
@@ -104,14 +105,8 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   heroLabel: {
-    fontSize: 15,
-    fontWeight: "500",
+    fontSize: 13,
     marginTop: 6,
-    textAlign: "center",
-  },
-  heroSecondary: {
-    fontSize: 12,
-    marginTop: 4,
     textAlign: "center",
   },
   card: {

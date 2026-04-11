@@ -18,14 +18,14 @@ const STATUS_CONFIG: Record<
     icon: "checkmark-circle",
   },
   slightly_below: {
-    label: "Slightly below expected",
+    label: "Slightly below last month",
     badgeBg: "#FFF3E0",
     badgeText: "#E65100",
     borderColor: "#F57C00",
     icon: "alert-circle",
   },
   below: {
-    label: "Below expected",
+    label: "Below last month",
     badgeBg: "#FFEBEE",
     badgeText: "#C62828",
     borderColor: "#C62828",
@@ -35,17 +35,15 @@ const STATUS_CONFIG: Record<
 
 const MOCK = {
   status: "slightly_below" as Status,
-  currentCOP: 2.9,
-  baselineCOP: 3.1,
-  outdoorTemp: 3,
-  reason: "Outdoor temperature dropped 8°C overnight, causing longer heat pump cycles.",
-  period: "1–30 April 2026",
+  currentCOP: 3.2,
+  lastMonthCOP: 3.8,
+  reason: "Colder conditions in April explain most of the difference vs. March.",
   summary:
     "This month your heat pump used 12% less electricity than March last year, mainly because outdoor temperatures averaged 2°C warmer.",
   detail:
     "Your COP improved from 3.1 to 3.8 — meaning you're getting significantly more heat per unit of electricity consumed.",
   trendLabel: "12% improvement vs prior period",
-  verdict: "All good — performance is expected to return to normal tomorrow.",
+  verdict: "All good — your system is performing as expected for April conditions.",
 };
 
 export default function AssessMyEnergyCard() {
@@ -56,11 +54,16 @@ export default function AssessMyEnergyCard() {
     <View style={[styles.card, { backgroundColor: colors.card, borderRadius: colors.radius }]}>
       <Text style={[styles.cardTitle, { color: colors.foreground }]}>Assess my energy</Text>
 
-      {/* ── Section 1: Right now ── */}
-      <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>Right now</Text>
+      {/* ── Section 1: This month ── */}
+      <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>This month</Text>
 
       <View style={styles.copRow}>
-        <Text style={[styles.copValue, { color: colors.foreground }]}>COP {MOCK.currentCOP}</Text>
+        <View>
+          <Text style={[styles.copValue, { color: colors.foreground }]}>COP {MOCK.currentCOP}</Text>
+          <Text style={[styles.copCompare, { color: colors.mutedForeground }]}>
+            vs. {MOCK.lastMonthCOP} last month
+          </Text>
+        </View>
         <View style={[styles.badge, { backgroundColor: status.badgeBg }]}>
           <Ionicons name={status.icon} size={13} color={status.badgeText} />
           <Text style={[styles.badgeText, { color: status.badgeText }]}>{status.label}</Text>
@@ -116,13 +119,18 @@ const styles = StyleSheet.create({
   },
   copRow: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
     justifyContent: "space-between",
     marginBottom: 6,
+    gap: 10,
   },
   copValue: {
     fontSize: 26,
     fontWeight: "700",
+  },
+  copCompare: {
+    fontSize: 13,
+    marginTop: 2,
   },
   badge: {
     flexDirection: "row",
@@ -131,6 +139,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 9,
     paddingVertical: 5,
     borderRadius: 20,
+    flexShrink: 0,
+    alignSelf: "flex-start",
   },
   badgeText: {
     fontSize: 12,

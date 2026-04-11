@@ -152,6 +152,24 @@ export default function EMONScreen() {
           <Ionicons name="chevron-forward" size={18} color={colors.mutedForeground} />
         </Pressable>
         <View style={[styles.rowDivider, { backgroundColor: colors.border }]} />
+        <Pressable
+          style={({ pressed }) => [styles.listRow, pressed && styles.pressed]}
+          onPress={() => router.push("/assess-my-energy")}
+        >
+          <MaterialCommunityIcons name="lightning-bolt-outline" size={18} color={colors.foreground} style={styles.rowIcon} />
+          <Text style={[styles.rowText, { color: colors.foreground }]}>Assess my energy</Text>
+          <Ionicons name="chevron-forward" size={18} color={colors.mutedForeground} />
+        </Pressable>
+        <View style={[styles.rowDivider, { backgroundColor: colors.border }]} />
+        <Pressable
+          style={({ pressed }) => [styles.listRow, pressed && styles.pressed]}
+          onPress={() => router.push("/co2-impact")}
+        >
+          <MaterialCommunityIcons name="leaf" size={18} color={colors.foreground} style={styles.rowIcon} />
+          <Text style={[styles.rowText, { color: colors.foreground }]}>My CO₂ impact</Text>
+          <Ionicons name="chevron-forward" size={18} color={colors.mutedForeground} />
+        </Pressable>
+        <View style={[styles.rowDivider, { backgroundColor: colors.border }]} />
         <Pressable style={({ pressed }) => [styles.listRow, pressed && styles.pressed]}>
           <Ionicons name="information-circle-outline" size={18} color={colors.foreground} style={styles.rowIcon} />
           <Text style={[styles.rowText, { color: colors.foreground }]}>About energy values</Text>
@@ -161,21 +179,6 @@ export default function EMONScreen() {
       <Text style={[styles.disclaimer, { color: colors.mutedForeground }]}>
         The energy values displayed are estimates specific to your heating system and apply to the period connected to our app. These values should not be used for billing purposes.
       </Text>
-
-      <Pressable
-        style={({ pressed }) => [styles.aiInsightsCard, { backgroundColor: colors.card, borderRadius: colors.radius }, pressed && styles.pressed]}
-        onPress={() => router.push("/ai-insights")}
-        testID="ai-insights-entry"
-      >
-        <View style={[styles.aiInsightsIcon, { backgroundColor: colors.muted, borderRadius: 10 }]}>
-          <MaterialCommunityIcons name="brain" size={22} color={colors.primary} />
-        </View>
-        <View style={styles.aiInsightsTextBlock}>
-          <Text style={[styles.aiInsightsLabel, { color: colors.foreground }]}>AI Insights</Text>
-          <Text style={[styles.aiInsightsSubtitle, { color: colors.mutedForeground }]}>3 new insights</Text>
-        </View>
-        <Ionicons name="chevron-forward" size={18} color={colors.mutedForeground} />
-      </Pressable>
     </ScrollView>
   );
 }
@@ -372,32 +375,6 @@ const styles = StyleSheet.create({
     marginTop: 8,
     marginBottom: 12,
     lineHeight: 17,
-  },
-  aiInsightsCard: {
-    marginHorizontal: 16,
-    marginTop: 4,
-    marginBottom: 8,
-    flexDirection: "row",
-    alignItems: "center",
-    padding: 14,
-    gap: 12,
-  },
-  aiInsightsIcon: {
-    width: 38,
-    height: 38,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  aiInsightsTextBlock: {
-    flex: 1,
-  },
-  aiInsightsLabel: {
-    fontSize: 15,
-    fontWeight: "600",
-  },
-  aiInsightsSubtitle: {
-    fontSize: 13,
-    marginTop: 1,
   },
   pressed: {
     opacity: 0.7,

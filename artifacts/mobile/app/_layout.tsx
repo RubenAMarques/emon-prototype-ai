@@ -19,28 +19,30 @@ SplashScreen.preventAutoHideAsync();
 
 const queryClient = new QueryClient();
 
+const HEADER_OPTIONS = {
+  headerStyle: { backgroundColor: "#FFFFFF" },
+  headerTintColor: "#1565C0",
+  headerTitleStyle: {
+    fontSize: 17,
+    color: "#1A1A1A",
+  },
+  headerBackTitle: "Back",
+} as const;
+
 function RootLayoutNav() {
   return (
     <Stack>
       <Stack.Screen
         name="index"
-        options={{
-          headerShown: false,
-        }}
+        options={{ headerShown: false }}
       />
       <Stack.Screen
-        name="ai-insights"
-        options={{
-          title: "AI Insights",
-          headerBackTitle: "Back",
-          headerStyle: { backgroundColor: "#FFFFFF" },
-          headerTintColor: "#1565C0",
-          headerTitleStyle: {
-            fontFamily: "Inter_600SemiBold",
-            fontSize: 17,
-            color: "#1A1A1A",
-          },
-        }}
+        name="assess-my-energy"
+        options={{ ...HEADER_OPTIONS, title: "Assess my energy" }}
+      />
+      <Stack.Screen
+        name="co2-impact"
+        options={{ ...HEADER_OPTIONS, title: "My CO₂ impact" }}
       />
     </Stack>
   );
