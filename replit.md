@@ -16,6 +16,27 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 - **API codegen**: Orval (from OpenAPI spec)
 - **Build**: esbuild (CJS bundle)
 
+## Artifacts
+
+### EMON AI Insights (Expo Mobile App) — `/`
+A mobile app prototype matching the EMON (Energy Monitoring) design system from Bosch/Vaillant-style heat pump apps. Built with Expo + Expo Router.
+
+**Screens:**
+- `app/index.tsx` — EMON main screen (replicates full design system + adds AI Insights entry card at bottom)
+- `app/ai-insights.tsx` — AI Insights screen with 3 feature cards
+
+**Components:**
+- `components/ExplainWhyCOPCard.tsx` — "Explain Why" COP Status card
+- `components/NaturalLanguageDigestCard.tsx` — Natural Language Energy Digest card
+- `components/CO2SavingsCard.tsx` — CO₂ Savings vs Gas Baseline card (with monthly/yearly toggle)
+
+**Design tokens:** `constants/colors.ts` — matches EMON screenshot design system (grey background, white cards, navy button, teal/blue accent, chart colors).
+
+**All data is mocked** — no real API calls.
+
+### API Server — `/api`
+Express 5 + TypeScript REST API server.
+
 ## Key Commands
 
 - `pnpm run typecheck` — full typecheck across all packages

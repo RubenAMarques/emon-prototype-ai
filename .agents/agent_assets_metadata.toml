@@ -1,0 +1,8 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "GHKCHRwcyVRlk_-DDBdNT"
+uri = "file://artifacts/mobile/assets/images/icon.png"
+type = "image"
+title = "energy app icon"
