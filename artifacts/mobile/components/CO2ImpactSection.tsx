@@ -22,6 +22,7 @@ const MOCK = {
 };
 
 const BAR_MAX = Math.max(...MOCK.bars.map((b) => b.kg));
+const CHART_HEIGHT = 60;
 const GREEN = "#2E7D32";
 const GREEN_LIGHT = "#E8F5E9";
 
@@ -51,18 +52,18 @@ export default function CO2ImpactSection() {
         </View>
 
         {/* Mini bar chart */}
-        <View style={styles.chartContainer}>
+        <View style={[styles.chartContainer, { height: CHART_HEIGHT + 40 }]}>
           {MOCK.bars.map((bar) => {
-            const ratio = bar.kg / BAR_MAX;
+            const barH = Math.round((bar.kg / BAR_MAX) * CHART_HEIGHT);
             return (
               <View key={bar.month} style={styles.barWrapper}>
                 <Text style={[styles.barValue, { color: colors.mutedForeground }]}>{bar.kg}</Text>
-                <View style={styles.barTrack}>
+                <View style={[styles.barTrack, { height: CHART_HEIGHT }]}>
                   <View
                     style={[
                       styles.barFill,
                       {
-                        height: `${Math.round(ratio * 100)}%` as any,
+                        height: barH,
                         backgroundColor: bar.month === "Apr" ? GREEN : "#A5D6A7",
                       },
                     ]}
@@ -142,13 +143,11 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "flex-end",
     justifyContent: "space-between",
-    height: 80,
     gap: 6,
   },
   barWrapper: {
     flex: 1,
     alignItems: "center",
-    height: "100%",
     justifyContent: "flex-end",
   },
   barValue: {
@@ -158,7 +157,6 @@ const styles = StyleSheet.create({
   },
   barTrack: {
     width: "100%",
-    flex: 1,
     justifyContent: "flex-end",
     maxWidth: 28,
   },
