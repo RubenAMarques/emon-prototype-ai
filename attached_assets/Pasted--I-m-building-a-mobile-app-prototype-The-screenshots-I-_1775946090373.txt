@@ -1,0 +1,113 @@
+ ---
+  I'm building a mobile app prototype. The screenshots I'm attaching show the existing
+  app's design system — match the visual style exactly: colors, typography, card layouts,
+  spacing, corner radii, navigation bar style, and component patterns. Do not invent
+  any new visual patterns.
+
+  ---
+
+  ## Layout — Two screens
+
+  ### Screen 1: Entry card on the EMON (Energy Monitoring) screen
+
+  Add one small entry card at the bottom of the existing EMON scroll view. This is the
+  only change to the main EMON screen — do not add anything else to it.
+
+  The entry card should:
+  - Match the existing EMON card style exactly (same background, radius, padding,
+    and typography as the cards visible in the screenshots)
+  - Show a label "AI Insights", a short subtitle "3 new insights", and a
+    right-pointing chevron
+  - Be tappable — navigates to the Insights screen
+
+  ### Screen 2: AI Insights screen (new screen)
+
+  A new full screen reachable from the entry card.
+  - Navigation bar: back arrow top-left + "AI Insights" as the screen title,
+    matching the navigation bar style from the screenshots exactly
+  - Three cards stacked vertically in a scroll view, in this order:
+    1. "Explain Why" COP Status
+    2. Natural Language Digest
+    3. CO₂ Savings Card
+  - Each card must replicate the exact card component from the screenshots:
+    same background color, corner radius, internal padding, header typography,
+    and body text size. Do not invent a new card style.
+
+  ---
+
+  ## Feature 1 — Natural Language Energy Digest
+
+  Card showing a plain-language weekly or monthly summary of energy performance.
+
+  Example copy:
+  "This month your heat pump used 12% less electricity than March last year, mainly
+  because outdoor temperatures averaged 2°C warmer. Your COP improved from 3.1 to 3.8."
+
+  UI requirements:
+  - Card title: "This month's summary"
+  - 2–3 sentence plain-language paragraph
+  - Small secondary line showing the period: "1–30 April 2026"
+  - Subtle positive/negative indicator (arrow or color) for improvement vs prior period
+
+  Mock data:
+  - Current COP: 3.8 / Previous COP: 3.1
+  - Consumption change: -12% vs same period last year
+  - Outdoor temp: +2°C warmer than last year
+
+  ---
+
+  ## Feature 3 — CO₂ Savings vs Gas Baseline
+
+  Card showing CO₂ saved this month and year vs an equivalent gas boiler.
+
+  Example copy:
+  "Your heat pump saved approximately 45 kg of CO₂ this month. That's 540 kg this
+  year — equivalent to driving 2,400 km less."
+
+  UI requirements:
+  - Headline number: "45 kg CO₂" saved this month
+  - Secondary line: year-to-date total "540 kg this year"
+  - Human-scale equivalent (driving distance)
+  - Toggle to switch monthly / yearly view
+  - Green accent for positive environmental framing
+
+  Mock data:
+  - Monthly CO₂ saved: 45 kg
+  - Yearly CO₂ saved: 540 kg
+  - Equivalent: 2,400 km not driven
+
+  ---
+
+  ## Feature 11 — "Explain Why" Live COP Status
+
+  Card explaining why the heat pump is at its current efficiency level and when
+  normal operation is expected to return.
+
+  Example copy:
+  "Your heat pump is running longer cycles today because outdoor temperature dropped
+  8°C overnight. Current COP: 2.9 (your average for these conditions: 3.1).
+  Temperatures are forecast to rise tomorrow — expect normal operation to resume
+  by midday."
+
+  UI requirements:
+  - Current COP displayed prominently: "COP 2.9"
+  - Comparison to baseline: "vs. your usual 3.1 at 3°C"
+  - 1–2 sentence explanation of why
+  - 1 sentence forecast of when it will improve
+  - Status indicator: Normal / Slightly below / Below expected (green / amber / red)
+
+  Mock data:
+  - Current COP: 2.9 / Baseline COP for these conditions: 3.1
+  - Outdoor temperature: 3°C (dropped 8°C overnight)
+  - Status: Slightly below expected
+  - Forecast: Returns to normal tomorrow midday
+
+  ---
+
+  ## Technical requirements
+
+  - Mobile layout, 375pt wide — match iOS or Android based on the screenshots
+  - All data is mocked — no real API calls needed
+  - Use React Native with Expo unless the screenshots suggest a different stack
+  - Produce clean component-based code — one component per card, one component
+    per screen
