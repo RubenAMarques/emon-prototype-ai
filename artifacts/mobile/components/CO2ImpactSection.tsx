@@ -45,7 +45,7 @@ export default function CO2ImpactSection() {
       <View style={[styles.card, { backgroundColor: colors.card, borderRadius: colors.radius }]}>
         <Text style={[styles.cardTitle, { color: colors.foreground }]}>This month</Text>
 
-        <Text style={styles.monthlyHeadline}>45 kg CO₂ this month</Text>
+        <Text style={styles.monthlyHeadline}>{MOCK.monthlyKg} kg CO₂ this month</Text>
 
         <View style={styles.priorRow}>
           <Ionicons name="arrow-down" size={14} color={GREEN} style={{ marginRight: 4 }} />

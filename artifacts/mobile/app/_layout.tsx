@@ -23,6 +23,7 @@ const HEADER_OPTIONS = {
   headerStyle: { backgroundColor: "#FFFFFF" },
   headerTintColor: "#1565C0",
   headerTitleStyle: {
+    fontFamily: "Inter_600SemiBold",
     fontSize: 17,
     color: "#1A1A1A",
   },
