@@ -1,0 +1,108 @@
+  1. Layout — two rows inside "My energy monitoring", before "About energy values"                                                                                           
+  Correct. Remove the single "AI Insights" card entirely. The section becomes:                                                                                               
+  - Download data                                                                                                                                                            
+  - Get onboard!                                                                                                                                                             
+  - Assess my energy ← new                                                                                                                                                   
+  - My CO₂ impact ← new                                     
+  - About energy values                                                                                                                                                      
+                       
+  2. "Assess my energy" — monthly COP only, not real-time
+  You're right. EMON 4.0 has monthly COP, not daily. The "right now" framing breaks. The fix: shift everything to monthly granularity. The card becomes:                     
+                                                                                                                                                                             
+  - This month: Monthly COP (3.2) vs last month (3.8) + one-line explanation (colder weather, more aux heater use, etc.)                                                     
+  - This period: Consumption narrative (F1 — 12% better than last year)                                                                                                      
+  - Verdict: Single-sentence recommendation                                                                                                                                  
+                                                                                                                                                                             
+  More coherent anyway — everything at the same time scale.                                                                                                                  
+                                                                                                                                                                             
+  3. CO₂ — drop the boiler comparison                                                                                                                                        
+                                                            
+  You're right to question it. Not every user replaced a gas boiler — some replaced oil, electric resistance, or nothing. The comparison is misleading for a large part of   
+  the user base.
+                                                                                                                                                                             
+  Better framing: compare against themselves, period over period. No external baseline needed.                                                                               
+   
+  - Hero: "1,245 kg CO₂ — total since you connected"                                                                                                                         
+  - This month: "45 kg · ↓18% vs last month"                
+  - 6-month chart                                                                                                                                                            
+  - Equivalence: "= 2,400 km not driven"
+  - Optional context note: "Heat pumps produce 3–4× less CO₂ than direct electric heating at your COP" — factual, universal, not tied to what they replaced                  
+                                                                                                                                                                             
+  This is more honest, more universal, and still positive.                                                                                                                   
+                                                                                                                                                                             
+  ---                                                                                                                                                                        
+  Updated prompt instructions:                              
+
+  ## Layout — two rows inside "My energy monitoring"
+
+  Remove the existing "AI Insights" entry entirely.                                                                                                                          
+   
+  Inside the "My energy monitoring" section, add two new rows BEFORE                                                                                                         
+  "About energy values". The section order should be:       
+    1. Download data                                                                                                                                                         
+    2. Get onboard!
+    3. Assess my energy   ← new                                                                                                                                              
+    4. My CO₂ impact      ← new                                                                                                                                              
+    5. About energy values
+                                                                                                                                                                             
+  Each new row must match the exact style of the existing rows:                                                                                                              
+  same left icon, label typography, right chevron.
+                                                                                                                                                                             
+                                                                                                                                                                             
+  ## "Assess my energy" screen — monthly granularity (no real-time COP)                                                                                                      
+                                                                                                                                                                             
+  One unified assessment card. All data is at monthly granularity.                                                                                                           
+   
+  Structure:                                                                                                                                                                 
+  1. Section "This month" — monthly COP with status badge   
+     (e.g. "COP 3.2 · Slightly below last month")                                                                                                                            
+     One-line reason: "Colder conditions in April explain most of                                                                                                            
+     the difference vs. March."                                                                                                                                              
+                                                                                                                                                                             
+  2. Divider                                                                                                                                                                 
+                                                                                                                                                                             
+  3. Section "This period" — 2–3 sentence monthly narrative 
+     with improvement badge ("12% improvement vs prior period")
+     "This month your heat pump used 12% less electricity than                                                                                                               
+     March last year, mainly because outdoor temperatures                                                                                                                    
+     averaged 2°C warmer."                                                                                                                                                   
+                                                                                                                                                                             
+  4. Divider                                                
+                                                                                                                                                                             
+  5. Section "Verdict" — bold single-sentence recommendation
+     "All good — your system is performing as expected
+     for April conditions."                                                                                                                                                  
+     Subtle left border in green/amber/red matching the status.                                                                                                              
+                                                                                                                                                                             
+  Mock data:                                                                                                                                                                 
+  - Monthly COP this month: 3.2 / last month: 3.8                                                                                                                            
+  - Status: Slightly below (amber)                                                                                                                                           
+  - Reason: colder outdoor conditions
+  - Consumption: -12% vs same period last year                                                                                                                               
+  - Verdict: All good                                                                                                                                                        
+   
+                                                                                                                                                                             
+  ## "My CO₂ impact" screen — no boiler comparison          
+
+  Drop all references to gas boiler comparison.                                                                                                                              
+  Frame against the user's own progress over time.
+                                                                                                                                                                             
+  Screen structure:                                         
+  - Hero: "1,245 kg CO₂" in large type                                                                                                                                       
+    Below: "total since you connected · April 2024"         
+                                                                                                                                                                             
+  - Card 1 — This month:                                                                                                                                                     
+    "45 kg CO₂ this month"                                                                                                                                                   
+    Small green badge: "↓18% vs last month"                                                                                                                                  
+    6-month mini bar chart (monthly bars)                                                                                                                                    
+    Mock data: Nov 28, Dec 31, Jan 38, Feb 35, Mar 40, Apr 45                                                                                                                
+                                                                                                                                                                             
+  - Card 2 — What this means:                                                                                                                                                
+    Equivalence with icon: "= 2,400 km not driven"                                                                                                                           
+    Small context line: "Heat pumps produce 3–4× less CO₂                                                                                                                    
+    than direct electric heating at your efficiency level"                                                                                                                   
+                                                                                                                                                                             
+  No boiler comparison anywhere. No monthly/yearly toggle.                                                                                                                   
+                                                            
+  Fix throughout: CO₂ must use the proper subscript ₂                                                                                                                        
+  character — not a unicode escape, not plain "2".    
