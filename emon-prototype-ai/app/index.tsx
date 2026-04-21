@@ -179,16 +179,6 @@ export default function EMONScreen() {
           <Ionicons name="chevron-forward" size={18} color={colors.mutedForeground} />
         </Pressable>
         <View style={[styles.rowDivider, { backgroundColor: colors.border }]} />
-        <Pressable
-          style={({ pressed }) => [styles.listRow, pressed && styles.pressed]}
-          onPress={() => router.push("/co2-impact")}
-        >
-          <MaterialCommunityIcons name="leaf" size={18} color={colors.foreground} style={styles.rowIcon} />
-          <Text style={[styles.rowText, { color: colors.foreground }]}>My CO₂ impact</Text>
-          <View style={styles.betaBadge}><Text style={styles.betaText}>beta</Text></View>
-          <Ionicons name="chevron-forward" size={18} color={colors.mutedForeground} />
-        </Pressable>
-        <View style={[styles.rowDivider, { backgroundColor: colors.border }]} />
         <Pressable style={({ pressed }) => [styles.listRow, pressed && styles.pressed]}>
           <Ionicons name="information-circle-outline" size={18} color={colors.foreground} style={styles.rowIcon} />
           <Text style={[styles.rowText, { color: colors.foreground }]}>About energy values</Text>

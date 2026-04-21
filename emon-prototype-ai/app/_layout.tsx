@@ -41,10 +41,6 @@ function RootLayoutNav() {
         name="assess-my-energy"
         options={{ ...HEADER_OPTIONS, title: "Assess my energy" }}
       />
-      <Stack.Screen
-        name="co2-impact"
-        options={{ ...HEADER_OPTIONS, title: "My CO₂ impact" }}
-      />
     </Stack>
   );
 }
