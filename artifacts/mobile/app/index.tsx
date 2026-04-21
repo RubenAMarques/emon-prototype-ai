@@ -158,6 +158,7 @@ export default function EMONScreen() {
         >
           <MaterialCommunityIcons name="lightning-bolt-outline" size={18} color={colors.foreground} style={styles.rowIcon} />
           <Text style={[styles.rowText, { color: colors.foreground }]}>Assess my energy</Text>
+          <View style={styles.betaBadge}><Text style={styles.betaText}>beta</Text></View>
           <Ionicons name="chevron-forward" size={18} color={colors.mutedForeground} />
         </Pressable>
         <View style={[styles.rowDivider, { backgroundColor: colors.border }]} />
@@ -355,6 +356,19 @@ const styles = StyleSheet.create({
   rowText: {
     flex: 1,
     fontSize: 14,
+  },
+  betaBadge: {
+    backgroundColor: "#EDE7F6",
+    borderRadius: 4,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    marginRight: 6,
+  },
+  betaText: {
+    fontSize: 11,
+    fontWeight: "600",
+    color: "#7B1FA2",
+    letterSpacing: 0.3,
   },
   rowDivider: {
     height: 1,
