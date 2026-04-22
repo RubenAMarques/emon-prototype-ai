@@ -15,8 +15,9 @@ import { useColors } from "@/hooks/useColors";
 import {
   FREEZE_PERIOD_MS,
   MOCK_SYSTEM_PROMPT,
-  MOCK_USER_PAYLOAD,
+  type PeriodContext,
   formatTimestamp,
+  getMockPayload,
   pickRandomAssessment,
 } from "@/lib/assessment";
 
@@ -38,6 +39,9 @@ export default function AssessMyEnergyScreen() {
   const [cached, setCached] = useState<CachedAssessment | null>(null);
   const [devOpen, setDevOpen] = useState(false);
   const [promptOpen, setPromptOpen] = useState(false);
+  const [periodContext, setPeriodContext] = useState<PeriodContext>(
+    "last_completed_month"
+  );
   const pendingTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -52,7 +56,20 @@ export default function AssessMyEnergyScreen() {
     setState("loading");
     if (pendingTimeout.current) clearTimeout(pendingTimeout.current);
     pendingTimeout.current = setTimeout(() => {
-      const text = pickRandomAssessment();
+      const text = pickRandomAssessment(periodContext);
+      setCached({ text, generatedAt: Date.now() });
+      setState("ready");
+    }, MOCK_CALL_DELAY_MS);
+  }
+
+  function changePeriodContext(next: PeriodContext) {
+    if (next === periodContext) return;
+    setPeriodContext(next);
+    setCached(null);
+    setState("loading");
+    if (pendingTimeout.current) clearTimeout(pendingTimeout.current);
+    pendingTimeout.current = setTimeout(() => {
+      const text = pickRandomAssessment(next);
       setCached({ text, generatedAt: Date.now() });
       setState("ready");
     }, MOCK_CALL_DELAY_MS);
@@ -62,7 +79,7 @@ export default function AssessMyEnergyScreen() {
     if (pendingTimeout.current) clearTimeout(pendingTimeout.current);
     if (!cached) {
       setCached({
-        text: pickRandomAssessment(),
+        text: pickRandomAssessment(periodContext),
         generatedAt: Date.now() - 2 * 60 * 60 * 1000,
       });
     }
@@ -129,6 +146,8 @@ export default function AssessMyEnergyScreen() {
         onCached={simulateCached}
         onError={simulateError}
         onEmpty={simulateEmpty}
+        periodContext={periodContext}
+        onPeriodContextChange={changePeriodContext}
       />
     </ScrollView>
   );
@@ -236,6 +255,8 @@ interface DevPanelProps {
   onCached: () => void;
   onError: () => void;
   onEmpty: () => void;
+  periodContext: PeriodContext;
+  onPeriodContextChange: (next: PeriodContext) => void;
 }
 
 function DevPanel({
@@ -248,6 +269,8 @@ function DevPanel({
   onCached,
   onError,
   onEmpty,
+  periodContext,
+  onPeriodContextChange,
 }: DevPanelProps) {
   return (
     <View style={[styles.devPanel, { borderColor: colors.statusAmber }]}>
@@ -267,6 +290,24 @@ function DevPanel({
       {open && (
         <View style={styles.devBody}>
           <Text style={[styles.devLabel, { color: colors.mutedForeground }]}>
+            Period context
+          </Text>
+          <View style={styles.devButtonRow}>
+            <DevButton
+              label="Last completed month"
+              onPress={() => onPeriodContextChange("last_completed_month")}
+              colors={colors}
+              active={periodContext === "last_completed_month"}
+            />
+            <DevButton
+              label="Current month in progress"
+              onPress={() => onPeriodContextChange("current_month_in_progress")}
+              colors={colors}
+              active={periodContext === "current_month_in_progress"}
+            />
+          </View>
+
+          <Text style={[styles.devLabel, { color: colors.mutedForeground, marginTop: 14 }]}>
             Simulate state
           </Text>
           <View style={styles.devButtonRow}>
@@ -297,10 +338,10 @@ function DevPanel({
                 {MOCK_SYSTEM_PROMPT}
               </Text>
               <Text style={[styles.promptLabel, { color: colors.foreground, marginTop: 12 }]}>
-                User payload
+                User payload ({periodContext})
               </Text>
               <Text style={[styles.promptText, { color: colors.mutedForeground }]}>
-                {JSON.stringify(MOCK_USER_PAYLOAD, null, 2)}
+                {JSON.stringify(getMockPayload(periodContext), null, 2)}
               </Text>
             </View>
           )}
@@ -314,21 +355,33 @@ function DevButton({
   label,
   onPress,
   colors,
+  active,
 }: {
   label: string;
   onPress: () => void;
   colors: ReturnType<typeof useColors>;
+  active?: boolean;
 }) {
   return (
     <Pressable
       onPress={onPress}
       style={({ pressed }) => [
         styles.devButton,
-        { borderColor: colors.border, backgroundColor: colors.card },
+        {
+          borderColor: active ? colors.primary : colors.border,
+          backgroundColor: active ? colors.primary : colors.card,
+        },
         pressed && { opacity: 0.7 },
       ]}
     >
-      <Text style={[styles.devButtonText, { color: colors.foreground }]}>{label}</Text>
+      <Text
+        style={[
+          styles.devButtonText,
+          { color: active ? "#FFFFFF" : colors.foreground },
+        ]}
+      >
+        {label}
+      </Text>
     </Pressable>
   );
 }
