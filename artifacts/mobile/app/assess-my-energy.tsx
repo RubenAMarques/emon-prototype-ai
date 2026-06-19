@@ -13,17 +13,19 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useColors } from "@/hooks/useColors";
 import {
+  DEFAULT_SCENARIO_ID,
   FREEZE_PERIOD_MS,
   MOCK_SYSTEM_PROMPT,
-  MOCK_USER_PAYLOAD,
+  SCENARIOS,
   formatTimestamp,
-  pickRandomAssessment,
+  getScenarioById,
 } from "@/lib/assessment";
 
 type ScreenState = "loading" | "ready" | "error" | "empty";
 
 interface CachedAssessment {
   text: string;
+  scenarioId: string;
   generatedAt: number;
 }
 
@@ -36,33 +38,41 @@ export default function AssessMyEnergyScreen() {
 
   const [state, setState] = useState<ScreenState>("loading");
   const [cached, setCached] = useState<CachedAssessment | null>(null);
+  const [currentScenarioId, setCurrentScenarioId] = useState(DEFAULT_SCENARIO_ID);
   const [devOpen, setDevOpen] = useState(false);
   const [promptOpen, setPromptOpen] = useState(false);
   const pendingTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    triggerFreshCall();
+    triggerFreshCall(currentScenarioId);
     return () => {
       if (pendingTimeout.current) clearTimeout(pendingTimeout.current);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  function triggerFreshCall() {
+  function triggerFreshCall(scenarioId: string) {
     setState("loading");
     if (pendingTimeout.current) clearTimeout(pendingTimeout.current);
     pendingTimeout.current = setTimeout(() => {
-      const text = pickRandomAssessment();
-      setCached({ text, generatedAt: Date.now() });
+      const scenario = getScenarioById(scenarioId);
+      setCached({ text: scenario.assessment, scenarioId, generatedAt: Date.now() });
       setState("ready");
     }, MOCK_CALL_DELAY_MS);
+  }
+
+  function selectScenario(id: string) {
+    setCurrentScenarioId(id);
+    triggerFreshCall(id);
   }
 
   function simulateCached() {
     if (pendingTimeout.current) clearTimeout(pendingTimeout.current);
     if (!cached) {
+      const scenario = getScenarioById(currentScenarioId);
       setCached({
-        text: pickRandomAssessment(),
+        text: scenario.assessment,
+        scenarioId: currentScenarioId,
         generatedAt: Date.now() - 2 * 60 * 60 * 1000,
       });
     }
@@ -79,14 +89,11 @@ export default function AssessMyEnergyScreen() {
     setState("empty");
   }
 
-  function clearCache() {
-    setCached(null);
-    triggerFreshCall();
-  }
-
   const nextAvailableAt = cached
     ? formatTimestamp(cached.generatedAt + FREEZE_PERIOD_MS)
     : null;
+
+  const activePayload = getScenarioById(currentScenarioId).payload;
 
   return (
     <ScrollView
@@ -114,7 +121,7 @@ export default function AssessMyEnergyScreen() {
           />
         )}
         {state === "error" && (
-          <ErrorBlock colors={colors} onRetry={triggerFreshCall} />
+          <ErrorBlock colors={colors} onRetry={() => triggerFreshCall(currentScenarioId)} />
         )}
         {state === "empty" && <EmptyBlock colors={colors} />}
       </View>
@@ -125,10 +132,13 @@ export default function AssessMyEnergyScreen() {
         onToggle={() => setDevOpen((v) => !v)}
         promptOpen={promptOpen}
         onPromptToggle={() => setPromptOpen((v) => !v)}
-        onFresh={clearCache}
+        currentScenarioId={currentScenarioId}
+        onSelectScenario={selectScenario}
+        onFresh={() => triggerFreshCall(currentScenarioId)}
         onCached={simulateCached}
         onError={simulateError}
         onEmpty={simulateEmpty}
+        activePayload={activePayload}
       />
     </ScrollView>
   );
@@ -232,10 +242,13 @@ interface DevPanelProps {
   onToggle: () => void;
   promptOpen: boolean;
   onPromptToggle: () => void;
+  currentScenarioId: string;
+  onSelectScenario: (id: string) => void;
   onFresh: () => void;
   onCached: () => void;
   onError: () => void;
   onEmpty: () => void;
+  activePayload: object;
 }
 
 function DevPanel({
@@ -244,10 +257,13 @@ function DevPanel({
   onToggle,
   promptOpen,
   onPromptToggle,
+  currentScenarioId,
+  onSelectScenario,
   onFresh,
   onCached,
   onError,
   onEmpty,
+  activePayload,
 }: DevPanelProps) {
   return (
     <View style={[styles.devPanel, { borderColor: colors.statusAmber }]}>
@@ -267,13 +283,44 @@ function DevPanel({
       {open && (
         <View style={styles.devBody}>
           <Text style={[styles.devLabel, { color: colors.mutedForeground }]}>
+            Scenario
+          </Text>
+          <View style={styles.devButtonRow}>
+            {SCENARIOS.map((s) => {
+              const active = s.id === currentScenarioId;
+              return (
+                <Pressable
+                  key={s.id}
+                  onPress={() => onSelectScenario(s.id)}
+                  style={({ pressed }) => [
+                    styles.devButton,
+                    active
+                      ? { backgroundColor: colors.primary, borderColor: colors.primary }
+                      : { borderColor: colors.border, backgroundColor: colors.card },
+                    pressed && { opacity: 0.7 },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.devButtonText,
+                      { color: active ? "#FFFFFF" : colors.foreground },
+                    ]}
+                  >
+                    {s.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+
+          <Text style={[styles.devLabel, { color: colors.mutedForeground, marginTop: 14 }]}>
             Simulate state
           </Text>
           <View style={styles.devButtonRow}>
             <DevButton label="Fresh call" onPress={onFresh} colors={colors} />
             <DevButton label="Cached" onPress={onCached} colors={colors} />
             <DevButton label="Error" onPress={onError} colors={colors} />
-            <DevButton label="Empty" onPress={onEmpty} colors={colors} />
+            <DevButton label="New user" onPress={onEmpty} colors={colors} />
           </View>
 
           <Pressable
@@ -300,7 +347,7 @@ function DevPanel({
                 User payload
               </Text>
               <Text style={[styles.promptText, { color: colors.mutedForeground }]}>
-                {JSON.stringify(MOCK_USER_PAYLOAD, null, 2)}
+                {JSON.stringify(activePayload, null, 2)}
               </Text>
             </View>
           )}

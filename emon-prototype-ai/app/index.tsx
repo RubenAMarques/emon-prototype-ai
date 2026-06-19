@@ -24,6 +24,10 @@ export default function EMONScreen() {
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
 
+  // PRD: "Assess my energy" is only enabled on the Month tab. On Today, Year,
+  // and All tabs the row is visible but disabled (no tap target).
+  const isAssessEnabled = activePeriod === "Month";
+
   const chartTotal = 5107.5;
   const chartBlue = 1502.2;
   const chartGreen = 3605.3;
@@ -170,11 +174,23 @@ export default function EMONScreen() {
         </Pressable>
         <View style={[styles.rowDivider, { backgroundColor: colors.border }]} />
         <Pressable
-          style={({ pressed }) => [styles.listRow, pressed && styles.pressed]}
+          disabled={!isAssessEnabled}
+          style={({ pressed }) => [
+            styles.listRow,
+            pressed && isAssessEnabled && styles.pressed,
+            !isAssessEnabled && styles.disabledRow,
+          ]}
           onPress={() => router.push("/assess-my-energy")}
         >
-          <MaterialCommunityIcons name="lightning-bolt-outline" size={18} color={colors.foreground} style={styles.rowIcon} />
-          <Text style={[styles.rowText, { color: colors.foreground }]}>Assess my energy</Text>
+          <MaterialCommunityIcons
+            name="lightning-bolt-outline"
+            size={18}
+            color={isAssessEnabled ? colors.foreground : colors.mutedForeground}
+            style={styles.rowIcon}
+          />
+          <Text style={[styles.rowText, { color: isAssessEnabled ? colors.foreground : colors.mutedForeground }]}>
+            Assess my energy
+          </Text>
           <View style={styles.betaBadge}><Text style={styles.betaText}>beta</Text></View>
           <Ionicons name="chevron-forward" size={18} color={colors.mutedForeground} />
         </Pressable>
@@ -416,5 +432,8 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.7,
+  },
+  disabledRow: {
+    opacity: 0.45,
   },
 });

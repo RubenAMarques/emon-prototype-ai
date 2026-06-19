@@ -1,5 +1,5 @@
 {
-  "name": "@workspace/mobile",
+  "name": "@workspace/emon-prototype-ai",
   "version": "0.0.0",
   "private": true,
   "main": "expo-router/entry",
