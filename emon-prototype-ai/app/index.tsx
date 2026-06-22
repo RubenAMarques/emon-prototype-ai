@@ -12,6 +12,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useColors } from "@/hooks/useColors";
+import { DEFAULT_SCENARIO_ID, SCENARIOS, trafficLightFor } from "@/lib/assessment";
 
 const PERIODS = ["Today", "Month", "Year", "All"];
 
@@ -25,8 +26,17 @@ export default function EMONScreen() {
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
 
   // PRD: "Assess my energy" is only enabled on the Month tab. On Today, Year,
-  // and All tabs the row is visible but disabled (no tap target).
+  // and All tabs the Efficiency card is visible but disabled (no tap target).
   const isAssessEnabled = activePeriod === "Month";
+
+  const assessScenario = SCENARIOS[DEFAULT_SCENARIO_ID];
+  const assessLight = trafficLightFor(assessScenario.cop, assessScenario.expectedLow);
+  const assessLightColor =
+    assessLight === "green"
+      ? colors.statusGreen
+      : assessLight === "yellow"
+        ? colors.statusAmber
+        : colors.statusRed;
 
   const chartTotal = 5107.5;
   const chartBlue = 1502.2;
@@ -107,14 +117,33 @@ export default function EMONScreen() {
         </View>
       </View>
 
-      <Pressable style={({ pressed }) => [styles.metricCard, { backgroundColor: colors.card, borderRadius: colors.radius }, pressed && styles.pressed]}>
+      <Pressable
+        disabled={!isAssessEnabled}
+        onPress={() => router.push("/assess-my-energy")}
+        style={({ pressed }) => [styles.metricCard, { backgroundColor: colors.card, borderRadius: colors.radius }, pressed && isAssessEnabled && styles.pressed]}
+      >
+        {isAssessEnabled && (
+          <View style={[styles.accentBorder, { backgroundColor: assessLightColor }]} />
+        )}
         <View style={styles.metricContent}>
           <View>
-            <Text style={[styles.metricLabel, { color: colors.foreground }]}>Efficiency</Text>
-            <Text style={[styles.metricValue, { color: colors.foreground }]}>
-              <Text style={{ fontWeight: "700" }}>3.4</Text>
-              {" (overall)"}
-            </Text>
+            <View style={styles.metricLabelRow}>
+              <Text style={[styles.metricLabel, { color: colors.foreground }]}>Efficiency</Text>
+              {isAssessEnabled && (
+                <View style={styles.betaBadge}><Text style={styles.betaText}>beta</Text></View>
+              )}
+            </View>
+            {isAssessEnabled ? (
+              <Text style={[styles.metricValue, { color: colors.foreground }]}>
+                <Text style={{ fontWeight: "700" }}>{assessScenario.cop.toFixed(1)}</Text>
+                {" (this month)"}
+              </Text>
+            ) : (
+              <Text style={[styles.metricValue, { color: colors.foreground }]}>
+                <Text style={{ fontWeight: "700" }}>3.4</Text>
+                {" (overall)"}
+              </Text>
+            )}
           </View>
           <Ionicons name="chevron-forward" size={18} color={colors.mutedForeground} />
         </View>
@@ -170,28 +199,6 @@ export default function EMONScreen() {
         <Pressable style={({ pressed }) => [styles.listRow, pressed && styles.pressed]}>
           <MaterialCommunityIcons name="import" size={18} color={colors.foreground} style={styles.rowIcon} />
           <Text style={[styles.rowText, { color: colors.foreground }]}>Get onboard!</Text>
-          <Ionicons name="chevron-forward" size={18} color={colors.mutedForeground} />
-        </Pressable>
-        <View style={[styles.rowDivider, { backgroundColor: colors.border }]} />
-        <Pressable
-          disabled={!isAssessEnabled}
-          style={({ pressed }) => [
-            styles.listRow,
-            pressed && isAssessEnabled && styles.pressed,
-            !isAssessEnabled && styles.disabledRow,
-          ]}
-          onPress={() => router.push("/assess-my-energy")}
-        >
-          <MaterialCommunityIcons
-            name="lightning-bolt-outline"
-            size={18}
-            color={isAssessEnabled ? colors.foreground : colors.mutedForeground}
-            style={styles.rowIcon}
-          />
-          <Text style={[styles.rowText, { color: isAssessEnabled ? colors.foreground : colors.mutedForeground }]}>
-            Assess my energy
-          </Text>
-          <View style={styles.betaBadge}><Text style={styles.betaText}>beta</Text></View>
           <Ionicons name="chevron-forward" size={18} color={colors.mutedForeground} />
         </Pressable>
         <View style={[styles.rowDivider, { backgroundColor: colors.border }]} />
@@ -334,9 +341,14 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     padding: 14,
   },
+  metricLabelRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginBottom: 2,
+  },
   metricLabel: {
     fontSize: 14,
-    marginBottom: 2,
   },
   metricValue: {
     fontSize: 14,
@@ -411,7 +423,6 @@ const styles = StyleSheet.create({
     borderRadius: 4,
     paddingHorizontal: 6,
     paddingVertical: 2,
-    marginRight: 6,
   },
   betaText: {
     fontSize: 11,
@@ -432,8 +443,5 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.7,
-  },
-  disabledRow: {
-    opacity: 0.45,
   },
 });

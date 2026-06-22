@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState } from "react";
 
 const C = {
   bg: "#F2F2F7",
@@ -11,34 +11,154 @@ const C = {
   mutedBg: "#F2F2F7",
 };
 
-const SCENARIOS = [
-  {
-    id: "solid",
-    label: "Solid performance",
-    assessment:
-      "In March you used 285 kWh of electricity and generated roughly 1,100 kWh of heat, giving you a COP of 3.9. This is a strong result for your system type and the outdoor conditions you experienced this month (average 7°C). Your auxiliary heater stayed under 3% of total output, indicating the heat pump alone handled your heating demand efficiently.",
-  },
-  {
-    id: "cold_month",
-    label: "Cold month",
-    assessment:
-      "January brought outdoor temperatures averaging -2°C, and your system adapted accordingly. You consumed 420 kWh of electricity to deliver 1,180 kWh of heat, for a COP of 2.8. Your auxiliary heater picked up about 18% of the load, which is normal for these conditions. Expect COP to recover as outdoor temperatures rise in the coming weeks.",
-  },
-  {
-    id: "aux_heavy",
-    label: "Aux-heavy",
-    assessment:
-      "In February your system used 395 kWh of electricity to deliver 1,020 kWh of heat, for a COP of 2.6. Your auxiliary heater contributed about 32% of the heat output this month, which is on the higher side given outdoor temperatures averaged 4°C. Worth keeping an eye on this ratio over the next few months.",
-  },
-  {
-    id: "mild",
-    label: "Mild month",
-    assessment:
-      "April brought milder outdoor temperatures averaging 11°C, and your system took full advantage. You used just 180 kWh of electricity to generate 720 kWh of heat, giving you a COP of 4.0. Your auxiliary heater stayed essentially unused this month.",
-  },
+// Bosch brand blue for navigation bar and key accents.
+const BOSCH_BLUE = "#005691";
+
+const STATUS_COLORS = {
+  green: "#2E7D32",
+  yellow: "#F57C00",
+  red: "#C62828",
+} as const;
+
+type TrafficLight = keyof typeof STATUS_COLORS;
+
+type ScenarioId =
+  | "on_track"
+  | "slightly_below"
+  | "significantly_below"
+  | "aux_heavy"
+  | "cold_snap"
+  | "mild_month";
+
+interface Scenario {
+  id: ScenarioId;
+  devLabel: string;
+  month: string;
+  cop: number;
+  expectedLow: number;
+  expectedHigh: number;
+  outdoorTempC: number;
+  heatKwh: number;
+  auxSharePct: number;
+  assessment: string;
+}
+
+const STATUS_LABELS: Record<TrafficLight, string> = {
+  green: "Your efficiency is on track",
+  yellow: "Slightly below expectations",
+  red: "Significantly below expectations",
+};
+
+const GENERATED_AT_LABEL = "18 Jun 2026, 09:14";
+const NEXT_REFRESH_AT_LABEL = "19 Jun 2026, 09:14";
+
+const COP_MIN = 1.5;
+const COP_MAX = 5.0;
+const COP_STEP = 0.1;
+
+const SCENARIO_ORDER: ScenarioId[] = [
+  "on_track",
+  "slightly_below",
+  "significantly_below",
+  "aux_heavy",
+  "cold_snap",
+  "mild_month",
 ];
 
-type State = "loading" | "ready" | "error" | "empty";
+const SCENARIOS: Record<ScenarioId, Scenario> = {
+  on_track: {
+    id: "on_track",
+    devLabel: "🟢 On track",
+    month: "March",
+    cop: 3.8,
+    expectedLow: 3.4,
+    expectedHigh: 3.8,
+    outdoorTempC: 6,
+    heatKwh: 1248,
+    auxSharePct: 9,
+    assessment:
+      "In March your heat pump ran at a COP of 3.8, which is right in line with what's expected for an average outdoor temperature of 6°C. You generated 1,248 kWh of heat from 328 kWh of electricity, and your auxiliary heater contributed just 9% of total demand — a healthy share for this time of year. Compared to February, your efficiency actually improved slightly despite warmer conditions, which is a good sign. Overall, your system had a solid month.",
+  },
+  slightly_below: {
+    id: "slightly_below",
+    devLabel: "🟡 Slightly below",
+    month: "March",
+    cop: 3.2,
+    expectedLow: 3.4,
+    expectedHigh: 3.8,
+    outdoorTempC: 6,
+    heatKwh: 998,
+    auxSharePct: 18,
+    assessment:
+      "In March your heat pump ran at a COP of 3.2, which is slightly below what's typically expected for an average outdoor temperature of 6°C — the usual range is 3.4 to 3.8. You generated 998 kWh of heat from 312 kWh of electricity, but your auxiliary heater covered 18% of total demand, which is on the higher side for mild conditions. Worth noting: February had colder temperatures and delivered a COP of 3.5, so the dip this month is worth keeping an eye on. Nothing urgent, but it is a good topic to raise at your next scheduled installer visit.",
+  },
+  significantly_below: {
+    id: "significantly_below",
+    devLabel: "🔴 Significantly below",
+    month: "March",
+    cop: 2.6,
+    expectedLow: 3.4,
+    expectedHigh: 3.8,
+    outdoorTempC: 6,
+    heatKwh: 811,
+    auxSharePct: 34,
+    assessment:
+      "In March your heat pump ran at a COP of 2.6, which is notably below the expected range of 3.4 to 3.8 for an average outdoor temperature of 6°C. Your auxiliary heater stepped in to cover 34% of total heating demand — significantly more than usual for these conditions, which tends to increase running costs. February delivered a COP of 3.5 under colder conditions, so the drop this month stands out. We recommend discussing this with your installer at your next visit — they can check whether any adjustments to the system settings would help.",
+  },
+  aux_heavy: {
+    id: "aux_heavy",
+    devLabel: "🔴 Aux-heavy",
+    month: "March",
+    cop: 2.6,
+    expectedLow: 3.4,
+    expectedHigh: 3.8,
+    outdoorTempC: 4,
+    heatKwh: 1027,
+    auxSharePct: 32,
+    assessment:
+      "In March your heat pump ran at a COP of 2.6, below the expected range of 3.4 to 3.8 for an average outdoor temperature of 4°C. The standout this month is your auxiliary heater, which covered 32% of total heating demand — well above the 10% or so that's typical for these conditions. Because the backup heater is far less efficient than the heat pump itself, this heavy reliance is what pulled your overall COP down. February delivered a COP of 3.5 with a much smaller aux contribution, so it's worth raising the auxiliary usage with your installer at your next visit.",
+  },
+  cold_snap: {
+    id: "cold_snap",
+    devLabel: "🟢 Cold snap (coping)",
+    month: "January",
+    cop: 2.9,
+    expectedLow: 2.8,
+    expectedHigh: 3.3,
+    outdoorTempC: -2,
+    heatKwh: 1218,
+    auxSharePct: 15,
+    assessment:
+      "In January your heat pump ran at a COP of 2.9. While that's lower than you'd see in milder months, it's actually on track for an average outdoor temperature of -2°C, where the expected range is 2.8 to 3.3. You generated 1,218 kWh of heat from 420 kWh of electricity, and your auxiliary heater covered 15% of demand — normal for a cold spell like this. Heat pump efficiency naturally dips in deep cold, so this is a healthy result for the conditions, and you can expect COP to climb again as temperatures rise.",
+  },
+  mild_month: {
+    id: "mild_month",
+    devLabel: "🟢 Mild month",
+    month: "April",
+    cop: 4.0,
+    expectedLow: 3.6,
+    expectedHigh: 4.1,
+    outdoorTempC: 11,
+    heatKwh: 720,
+    auxSharePct: 2,
+    assessment:
+      "In April your heat pump ran at a COP of 4.0, right in the expected range of 3.6 to 4.1 for a mild average outdoor temperature of 11°C. You generated 720 kWh of heat from just 180 kWh of electricity, and your auxiliary heater was barely used at 2% of demand. Warmer outdoor conditions let the heat pump work at its most efficient, which is why this is one of your strongest months. Nicely done.",
+  },
+};
+
+function trafficLightFor(cop: number, expectedLow: number): TrafficLight {
+  if (cop >= expectedLow) return "green";
+  if (cop >= expectedLow - 0.4) return "yellow";
+  return "red";
+}
+
+function derivedElectricityKwh(heatKwh: number, cop: number): number {
+  return Math.round(heatKwh / cop);
+}
+
+function formatRange(s: Scenario): string {
+  return `${s.expectedLow.toFixed(1)}–${s.expectedHigh.toFixed(1)}`;
+}
 
 function PhoneFrame({ children }: { children: React.ReactNode }) {
   return (
@@ -85,13 +205,13 @@ function PhoneFrame({ children }: { children: React.ReactNode }) {
             display: "flex",
             alignItems: "center",
             padding: "10px 16px",
-            gap: 8,
+            gap: 6,
           }}
         >
-          <svg width="10" height="17" viewBox="0 0 10 17" fill="none" stroke={C.primary} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <svg width="10" height="17" viewBox="0 0 10 17" fill="none" stroke={BOSCH_BLUE} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <polyline points="9 1 1 8.5 9 16" />
           </svg>
-          <span style={{ fontSize: 13, color: C.primary, fontFamily: "Inter, sans-serif" }}>Back</span>
+          <span style={{ fontSize: 15, color: BOSCH_BLUE, fontFamily: "Inter, sans-serif" }}>My energy monitoring</span>
           <span style={{ flex: 1, textAlign: "center", fontSize: 17, fontWeight: 600, color: C.fg, fontFamily: "Inter, sans-serif", marginRight: 36 }}>
             Assess my energy
           </span>
@@ -112,115 +232,79 @@ function PhoneFrame({ children }: { children: React.ReactNode }) {
 }
 
 function AssessContent() {
-  const [state, setState] = useState<State>("loading");
-  const [scenarioId, setScenarioId] = useState("solid");
-  const [generatedAt, setGeneratedAt] = useState<number | null>(null);
+  const [scenarioId, setScenarioId] = useState<ScenarioId>("slightly_below");
+  const [copOverride, setCopOverride] = useState<number | null>(null);
   const [devOpen, setDevOpen] = useState(false);
-  const timeout = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  function triggerCall(id: string) {
-    setState("loading");
-    setGeneratedAt(null);
-    if (timeout.current) clearTimeout(timeout.current);
-    timeout.current = setTimeout(() => {
-      setGeneratedAt(Date.now());
-      setState("ready");
-    }, 1200);
-  }
+  const scenario = SCENARIOS[scenarioId];
+  const activeCop = copOverride ?? scenario.cop;
+  const light = trafficLightFor(activeCop, scenario.expectedLow);
+  const lightColor = STATUS_COLORS[light];
+  const electricity = derivedElectricityKwh(scenario.heatKwh, activeCop);
 
-  useEffect(() => {
-    triggerCall(scenarioId);
-    return () => { if (timeout.current) clearTimeout(timeout.current); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  function selectScenario(id: string) {
+  function selectScenario(id: ScenarioId) {
     setScenarioId(id);
-    triggerCall(id);
+    setCopOverride(null);
   }
 
-  const scenario = SCENARIOS.find((s) => s.id === scenarioId)!;
-  const nextAt = generatedAt ? formatTs(generatedAt + 24 * 60 * 60 * 1000) : null;
+  function nudgeCop(delta: number) {
+    const next = Math.min(
+      COP_MAX,
+      Math.max(COP_MIN, Math.round((activeCop + delta) * 10) / 10),
+    );
+    setCopOverride(next);
+  }
 
   return (
     <div style={{ fontFamily: "Inter, sans-serif", paddingTop: 16, paddingBottom: 24 }}>
-      {/* Intro row */}
-      <div style={{ display: "flex", alignItems: "center", gap: 8, margin: "0 16px 12px" }}>
-        <p style={{ flex: 1, fontSize: 13, color: C.muted, lineHeight: 1.45, margin: 0 }}>
-          AI-generated assessment based on your monthly energy data.
+      {/* Traffic-light COP indicator card */}
+      <div
+        style={{
+          margin: "0 16px 16px",
+          background: C.card,
+          borderRadius: 10,
+          padding: 20,
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+        }}
+      >
+        <div
+          style={{
+            width: 96,
+            height: 96,
+            borderRadius: "50%",
+            background: lightColor,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            marginBottom: 12,
+          }}
+        >
+          <span style={{ color: "#fff", fontSize: 28, fontWeight: 700 }}>{activeCop.toFixed(1)}</span>
+        </div>
+        <p style={{ fontSize: 13, color: C.muted, textAlign: "center", margin: 0 }}>
+          Expected {formatRange(scenario)} for {scenario.outdoorTempC}°C avg outdoor temp
         </p>
-        <span style={{ background: "#F3E5F5", borderRadius: 10, padding: "2px 8px", fontSize: 10, fontWeight: 700, color: "#6A1B9A", letterSpacing: 0.5 }}>
-          beta
-        </span>
+        <p style={{ fontSize: 15, fontWeight: 700, color: lightColor, textAlign: "center", margin: "6px 0 0" }}>
+          {STATUS_LABELS[light]}
+        </p>
       </div>
 
-      {/* Content card */}
+      {/* Simulated LLM assessment card */}
       <div style={{ margin: "0 16px 16px", background: C.card, borderRadius: 10, padding: 20 }}>
-        {state === "loading" && (
-          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", padding: "18px 0", gap: 12 }}>
-            <Spinner />
-            <span style={{ fontSize: 13, color: C.muted }}>Generating your assessment...</span>
-          </div>
-        )}
-
-        {state === "ready" && (
-          <div>
-            <p style={{ fontSize: 15, lineHeight: 1.55, color: C.fg, margin: "0 0 14px" }}>
-              {scenario.assessment}
-            </p>
-            <p style={{ fontSize: 12, color: C.muted, margin: "0 0 10px" }}>
-              Generated {generatedAt ? formatTs(generatedAt) : ""}
-            </p>
-            <div
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 6,
-                background: C.mutedBg,
-                border: `1px solid ${C.border}`,
-                borderRadius: 20,
-                padding: "8px 12px",
-              }}
-            >
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={C.muted} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="12" cy="12" r="10" />
-                <polyline points="12 6 12 12 16 14" />
-              </svg>
-              <span style={{ fontSize: 12, color: C.muted }}>Your next assessment will be available on {nextAt}</span>
-            </div>
-          </div>
-        )}
-
-        {state === "error" && (
-          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", padding: "18px 0", gap: 8 }}>
-            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke={C.muted} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <circle cx="12" cy="12" r="10" />
-              <line x1="12" y1="8" x2="12" y2="12" />
-              <line x1="12" y1="16" x2="12.01" y2="16" />
-            </svg>
-            <span style={{ fontSize: 16, fontWeight: 700, color: C.fg, textAlign: "center" }}>Assessment is temporarily unavailable</span>
-            <span style={{ fontSize: 13, color: C.muted, textAlign: "center" }}>Please try again later.</span>
-            <button
-              onClick={() => triggerCall(scenarioId)}
-              style={{ marginTop: 14, padding: "10px 20px", background: C.primary, border: "none", borderRadius: 10, color: "#fff", fontSize: 14, fontWeight: 600, cursor: "pointer", fontFamily: "Inter, sans-serif" }}
-            >
-              Retry
-            </button>
-          </div>
-        )}
-
-        {state === "empty" && (
-          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", padding: "18px 0", gap: 8 }}>
-            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke={C.muted} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <circle cx="12" cy="12" r="10" />
-              <polyline points="12 6 12 12 16 14" />
-            </svg>
-            <span style={{ fontSize: 16, fontWeight: 700, color: C.fg, textAlign: "center" }}>Not enough data yet</span>
-            <span style={{ fontSize: 13, color: C.muted, textAlign: "center", maxWidth: 280 }}>
-              Check back once your system has a full month of history to generate your assessment.
-            </span>
-          </div>
-        )}
+        <p style={{ fontSize: 15, fontWeight: 700, color: BOSCH_BLUE, margin: "0 0 10px" }}>
+          Your {scenario.month} assessment
+        </p>
+        <p style={{ fontSize: 16, lineHeight: 1.5, color: C.fg, margin: 0 }}>
+          {scenario.assessment}
+        </p>
+        <p style={{ fontSize: 12, color: C.muted, margin: "10px 0 0" }}>
+          Generated on {GENERATED_AT_LABEL}
+        </p>
+        <p style={{ fontSize: 12, color: C.muted, margin: "10px 0 0" }}>
+          Next refresh available on {NEXT_REFRESH_AT_LABEL}
+        </p>
       </div>
 
       {/* Dev panel */}
@@ -267,91 +351,100 @@ function AssessContent() {
         {devOpen && (
           <div style={{ padding: "0 12px 12px" }}>
             <p style={{ fontSize: 11, fontWeight: 600, textTransform: "uppercase" as const, color: C.muted, letterSpacing: 0.5, marginBottom: 8, marginTop: 0 }}>
-              Scenario
+              Assess my energy — scenario
             </p>
-            <div style={{ display: "flex", flexWrap: "wrap" as const, gap: 6, marginBottom: 14 }}>
-              {SCENARIOS.map((s) => {
-                const active = s.id === scenarioId;
+            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+              {SCENARIO_ORDER.map((id) => {
+                const active = id === scenarioId;
                 return (
                   <button
-                    key={s.id}
-                    onClick={() => selectScenario(s.id)}
+                    key={id}
+                    onClick={() => selectScenario(id)}
                     style={{
-                      padding: "6px 10px",
-                      borderRadius: 16,
-                      border: `1px solid ${active ? C.primary : C.border}`,
-                      background: active ? C.primary : C.card,
-                      color: active ? "#fff" : C.fg,
-                      fontSize: 12,
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      padding: "10px 12px",
+                      borderRadius: 8,
+                      border: `1px solid ${active ? BOSCH_BLUE : C.border}`,
+                      background: active ? C.mutedBg : C.card,
+                      color: C.fg,
+                      fontSize: 13,
                       fontWeight: 500,
                       cursor: "pointer",
                       fontFamily: "Inter, sans-serif",
+                      textAlign: "left" as const,
                     }}
                   >
-                    {s.label}
+                    <span>{SCENARIOS[id].devLabel}</span>
+                    {active && (
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={BOSCH_BLUE} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                        <polyline points="20 6 9 17 4 12" />
+                      </svg>
+                    )}
                   </button>
                 );
               })}
             </div>
 
-            <p style={{ fontSize: 11, fontWeight: 600, textTransform: "uppercase" as const, color: C.muted, letterSpacing: 0.5, marginBottom: 8, marginTop: 0 }}>
-              Simulate state
+            <p style={{ fontSize: 11, fontWeight: 600, textTransform: "uppercase" as const, color: C.muted, letterSpacing: 0.5, margin: "16px 0 8px" }}>
+              COP override (flips the light live)
             </p>
-            <div style={{ display: "flex", flexWrap: "wrap" as const, gap: 6 }}>
-              {[
-                { label: "Fresh call", action: () => triggerCall(scenarioId) },
-                { label: "Cached", action: () => { setState("ready"); setGeneratedAt(Date.now() - 2 * 60 * 60 * 1000); } },
-                { label: "Error", action: () => setState("error") },
-                { label: "New user", action: () => setState("empty") },
-              ].map(({ label, action }) => (
-                <button
-                  key={label}
-                  onClick={action}
-                  style={{
-                    padding: "6px 10px",
-                    borderRadius: 16,
-                    border: `1px solid ${C.border}`,
-                    background: C.card,
-                    color: C.fg,
-                    fontSize: 12,
-                    fontWeight: 500,
-                    cursor: "pointer",
-                    fontFamily: "Inter, sans-serif",
-                  }}
-                >
-                  {label}
-                </button>
-              ))}
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <button
+                onClick={() => nudgeCop(-COP_STEP)}
+                style={{
+                  width: 40,
+                  height: 40,
+                  borderRadius: 8,
+                  border: `1px solid ${C.border}`,
+                  background: C.card,
+                  color: C.fg,
+                  fontSize: 22,
+                  lineHeight: 1,
+                  cursor: "pointer",
+                  fontFamily: "Inter, sans-serif",
+                }}
+              >
+                −
+              </button>
+              <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
+                <span style={{ width: 12, height: 12, borderRadius: "50%", background: lightColor, display: "inline-block" }} />
+                <span style={{ fontSize: 22, fontWeight: 700, color: C.fg }}>{activeCop.toFixed(1)}</span>
+                {copOverride !== null && (
+                  <span style={{ fontSize: 10, textTransform: "uppercase" as const, letterSpacing: 0.5, color: C.muted }}>override</span>
+                )}
+              </div>
+              <button
+                onClick={() => nudgeCop(COP_STEP)}
+                style={{
+                  width: 40,
+                  height: 40,
+                  borderRadius: 8,
+                  border: `1px solid ${C.border}`,
+                  background: C.card,
+                  color: C.fg,
+                  fontSize: 22,
+                  lineHeight: 1,
+                  cursor: "pointer",
+                  fontFamily: "Inter, sans-serif",
+                }}
+              >
+                +
+              </button>
             </div>
+
+            <p style={{ fontSize: 12, lineHeight: 1.45, color: C.muted, margin: "10px 0 0" }}>
+              {`Electricity ${electricity} kWh (derived) · Heat ${scenario.heatKwh} kWh · Aux ${scenario.auxSharePct}% · Outdoor ${scenario.outdoorTempC}°C`}
+            </p>
+            <p style={{ fontSize: 12, lineHeight: 1.45, color: C.muted, margin: "10px 0 0" }}>
+              {`Expected ${formatRange(scenario)} · ${STATUS_LABELS[light]}`}
+            </p>
           </div>
         )}
       </div>
     </div>
   );
-}
-
-function Spinner() {
-  return (
-    <div
-      className="animate-spin"
-      style={{
-        width: 32,
-        height: 32,
-        border: `3px solid ${C.border}`,
-        borderTopColor: C.primary,
-        borderRadius: "50%",
-      }}
-    />
-  );
-}
-
-function formatTs(ms: number): string {
-  const d = new Date(ms);
-  const day = d.getDate();
-  const month = d.toLocaleString("en-GB", { month: "long" });
-  const hh = String(d.getHours()).padStart(2, "0");
-  const mm = String(d.getMinutes()).padStart(2, "0");
-  return `${day} ${month}, ${hh}:${mm}`;
 }
 
 export default function AssessMyEnergy() {

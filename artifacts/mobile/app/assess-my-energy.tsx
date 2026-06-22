@@ -1,7 +1,6 @@
-import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
-import React, { useEffect, useRef, useState } from "react";
+import { Ionicons } from "@expo/vector-icons";
+import React, { useState } from "react";
 import {
-  ActivityIndicator,
   Platform,
   Pressable,
   ScrollView,
@@ -14,86 +13,55 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "@/hooks/useColors";
 import {
   DEFAULT_SCENARIO_ID,
-  FREEZE_PERIOD_MS,
-  MOCK_SYSTEM_PROMPT,
+  GENERATED_AT_LABEL,
+  NEXT_REFRESH_AT_LABEL,
+  SCENARIO_ORDER,
   SCENARIOS,
-  formatTimestamp,
-  getScenarioById,
+  STATUS_LABELS,
+  type ScenarioId,
+  derivedElectricityKwh,
+  formatRange,
+  trafficLightFor,
 } from "@/lib/assessment";
 
-type ScreenState = "loading" | "ready" | "error" | "empty";
-
-interface CachedAssessment {
-  text: string;
-  scenarioId: string;
-  generatedAt: number;
-}
-
-const MOCK_CALL_DELAY_MS = 1500;
+const BOSCH_BLUE = "#005691";
+const COP_MIN = 1.5;
+const COP_MAX = 5.0;
+const COP_STEP = 0.1;
 
 export default function AssessMyEnergyScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
 
-  const [state, setState] = useState<ScreenState>("loading");
-  const [cached, setCached] = useState<CachedAssessment | null>(null);
-  const [currentScenarioId, setCurrentScenarioId] = useState(DEFAULT_SCENARIO_ID);
+  const [scenarioId, setScenarioId] = useState<ScenarioId>(DEFAULT_SCENARIO_ID);
+  const [copOverride, setCopOverride] = useState<number | null>(null);
   const [devOpen, setDevOpen] = useState(false);
-  const [promptOpen, setPromptOpen] = useState(false);
-  const pendingTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  useEffect(() => {
-    triggerFreshCall(currentScenarioId);
-    return () => {
-      if (pendingTimeout.current) clearTimeout(pendingTimeout.current);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  const scenario = SCENARIOS[scenarioId];
+  const activeCop = copOverride ?? scenario.cop;
+  const light = trafficLightFor(activeCop, scenario.expectedLow);
+  const electricity = derivedElectricityKwh(scenario.heatKwh, activeCop);
 
-  function triggerFreshCall(scenarioId: string) {
-    setState("loading");
-    if (pendingTimeout.current) clearTimeout(pendingTimeout.current);
-    pendingTimeout.current = setTimeout(() => {
-      const scenario = getScenarioById(scenarioId);
-      setCached({ text: scenario.assessment, scenarioId, generatedAt: Date.now() });
-      setState("ready");
-    }, MOCK_CALL_DELAY_MS);
+  const lightColor =
+    light === "green"
+      ? colors.statusGreen
+      : light === "yellow"
+        ? colors.statusAmber
+        : colors.statusRed;
+
+  function selectScenario(id: ScenarioId) {
+    setScenarioId(id);
+    setCopOverride(null);
   }
 
-  function selectScenario(id: string) {
-    setCurrentScenarioId(id);
-    triggerFreshCall(id);
+  function nudgeCop(delta: number) {
+    const next = Math.min(
+      COP_MAX,
+      Math.max(COP_MIN, Math.round((activeCop + delta) * 10) / 10)
+    );
+    setCopOverride(next);
   }
-
-  function simulateCached() {
-    if (pendingTimeout.current) clearTimeout(pendingTimeout.current);
-    if (!cached) {
-      const scenario = getScenarioById(currentScenarioId);
-      setCached({
-        text: scenario.assessment,
-        scenarioId: currentScenarioId,
-        generatedAt: Date.now() - 2 * 60 * 60 * 1000,
-      });
-    }
-    setState("ready");
-  }
-
-  function simulateError() {
-    if (pendingTimeout.current) clearTimeout(pendingTimeout.current);
-    setState("error");
-  }
-
-  function simulateEmpty() {
-    if (pendingTimeout.current) clearTimeout(pendingTimeout.current);
-    setState("empty");
-  }
-
-  const nextAvailableAt = cached
-    ? formatTimestamp(cached.generatedAt + FREEZE_PERIOD_MS)
-    : null;
-
-  const activePayload = getScenarioById(currentScenarioId).payload;
 
   return (
     <ScrollView
@@ -101,134 +69,64 @@ export default function AssessMyEnergyScreen() {
       contentContainerStyle={{ paddingTop: 16, paddingBottom: bottomPad + 24 }}
       showsVerticalScrollIndicator={false}
     >
-      <View style={styles.introRow}>
-        <Text style={[styles.intro, { color: colors.mutedForeground }]}>
-          AI-generated assessment based on your monthly energy data.
-        </Text>
-        <View style={[styles.betaBadge, { backgroundColor: "#F3E5F5" }]}>
-          <Text style={[styles.betaText, { color: "#6A1B9A" }]}>beta</Text>
+      {/* Traffic-light COP indicator card */}
+      <View
+        style={[
+          styles.card,
+          styles.trafficLightCard,
+          { backgroundColor: colors.card, borderRadius: colors.radius },
+        ]}
+      >
+        <View style={[styles.circle, { backgroundColor: lightColor }]}>
+          <Text style={styles.circleValue}>{activeCop.toFixed(1)}</Text>
         </View>
+        <Text style={[styles.rangeText, { color: colors.mutedForeground }]}>
+          Expected {formatRange(scenario)} for {scenario.outdoorTempC}°C avg outdoor temp
+        </Text>
+        <Text style={[styles.statusLabel, { color: lightColor }]}>
+          {STATUS_LABELS[light]}
+        </Text>
       </View>
 
-      <View style={[styles.card, { backgroundColor: colors.card, borderRadius: colors.radius }]}>
-        {state === "loading" && <LoadingBlock colors={colors} />}
-        {state === "ready" && cached && (
-          <ReadyBlock
-            colors={colors}
-            text={cached.text}
-            generatedAt={cached.generatedAt}
-            nextAvailableAt={nextAvailableAt!}
-          />
-        )}
-        {state === "error" && (
-          <ErrorBlock colors={colors} onRetry={() => triggerFreshCall(currentScenarioId)} />
-        )}
-        {state === "empty" && <EmptyBlock colors={colors} />}
+      {/* Simulated LLM assessment */}
+      <View
+        style={[
+          styles.card,
+          { backgroundColor: colors.card, borderRadius: colors.radius },
+        ]}
+      >
+        <Text style={[styles.sectionHeading, { color: BOSCH_BLUE }]}>
+          Your {scenario.month} assessment
+        </Text>
+        <Text style={[styles.bodyText, { color: colors.foreground }]}>
+          {scenario.assessment}
+        </Text>
+        <Text style={[styles.timestamp, { color: colors.mutedForeground }]}>
+          Generated on {GENERATED_AT_LABEL}
+        </Text>
+        <Text style={[styles.timestamp, { color: colors.mutedForeground }]}>
+          Next refresh available on {NEXT_REFRESH_AT_LABEL}
+        </Text>
       </View>
 
       <DevPanel
         colors={colors}
         open={devOpen}
         onToggle={() => setDevOpen((v) => !v)}
-        promptOpen={promptOpen}
-        onPromptToggle={() => setPromptOpen((v) => !v)}
-        currentScenarioId={currentScenarioId}
+        activeScenarioId={scenarioId}
         onSelectScenario={selectScenario}
-        onFresh={() => triggerFreshCall(currentScenarioId)}
-        onCached={simulateCached}
-        onError={simulateError}
-        onEmpty={simulateEmpty}
-        activePayload={activePayload}
+        activeCop={activeCop}
+        onNudgeCop={nudgeCop}
+        isOverridden={copOverride !== null}
+        electricity={electricity}
+        heatKwh={scenario.heatKwh}
+        auxSharePct={scenario.auxSharePct}
+        outdoorTempC={scenario.outdoorTempC}
+        range={formatRange(scenario)}
+        light={light}
+        statusLabel={STATUS_LABELS[light]}
       />
     </ScrollView>
-  );
-}
-
-// ------------------------------------------------------------------
-// State blocks
-// ------------------------------------------------------------------
-
-function LoadingBlock({ colors }: { colors: ReturnType<typeof useColors> }) {
-  return (
-    <View style={styles.centeredBlock}>
-      <ActivityIndicator color={colors.primary} />
-      <Text style={[styles.loadingText, { color: colors.mutedForeground }]}>
-        Generating your assessment...
-      </Text>
-    </View>
-  );
-}
-
-function ReadyBlock({
-  colors,
-  text,
-  generatedAt,
-  nextAvailableAt,
-}: {
-  colors: ReturnType<typeof useColors>;
-  text: string;
-  generatedAt: number;
-  nextAvailableAt: string;
-}) {
-  return (
-    <View>
-      <Text style={[styles.bodyText, { color: colors.foreground }]}>{text}</Text>
-
-      <Text style={[styles.timestamp, { color: colors.mutedForeground }]}>
-        Generated {formatTimestamp(generatedAt)}
-      </Text>
-
-      <View style={[styles.nextPill, { backgroundColor: colors.muted, borderColor: colors.border }]}>
-        <Ionicons name="time-outline" size={13} color={colors.mutedForeground} style={{ marginRight: 6 }} />
-        <Text style={[styles.nextPillText, { color: colors.mutedForeground }]}>
-          Your next assessment will be available on {nextAvailableAt}
-        </Text>
-      </View>
-    </View>
-  );
-}
-
-function ErrorBlock({
-  colors,
-  onRetry,
-}: {
-  colors: ReturnType<typeof useColors>;
-  onRetry: () => void;
-}) {
-  return (
-    <View style={styles.centeredBlock}>
-      <Ionicons name="alert-circle-outline" size={32} color={colors.mutedForeground} />
-      <Text style={[styles.stateTitle, { color: colors.foreground }]}>
-        Assessment is temporarily unavailable
-      </Text>
-      <Text style={[styles.stateBody, { color: colors.mutedForeground }]}>
-        Please try again later.
-      </Text>
-      <Pressable
-        onPress={onRetry}
-        style={({ pressed }) => [
-          styles.retryButton,
-          { backgroundColor: colors.primary, borderRadius: colors.radius },
-          pressed && { opacity: 0.85 },
-        ]}
-      >
-        <Text style={styles.retryText}>Retry</Text>
-      </Pressable>
-    </View>
-  );
-}
-
-function EmptyBlock({ colors }: { colors: ReturnType<typeof useColors> }) {
-  return (
-    <View style={styles.centeredBlock}>
-      <MaterialCommunityIcons name="clock-outline" size={32} color={colors.mutedForeground} />
-      <Text style={[styles.stateTitle, { color: colors.foreground }]}>
-        Not enough data yet
-      </Text>
-      <Text style={[styles.stateBody, { color: colors.mutedForeground }]}>
-        Check back once your system has a full month of history to generate your assessment.
-      </Text>
-    </View>
   );
 }
 
@@ -240,31 +138,46 @@ interface DevPanelProps {
   colors: ReturnType<typeof useColors>;
   open: boolean;
   onToggle: () => void;
-  promptOpen: boolean;
-  onPromptToggle: () => void;
-  currentScenarioId: string;
-  onSelectScenario: (id: string) => void;
-  onFresh: () => void;
-  onCached: () => void;
-  onError: () => void;
-  onEmpty: () => void;
-  activePayload: object;
+  activeScenarioId: ScenarioId;
+  onSelectScenario: (id: ScenarioId) => void;
+  activeCop: number;
+  onNudgeCop: (delta: number) => void;
+  isOverridden: boolean;
+  electricity: number;
+  heatKwh: number;
+  auxSharePct: number;
+  outdoorTempC: number;
+  range: string;
+  light: "green" | "yellow" | "red";
+  statusLabel: string;
 }
 
-function DevPanel({
-  colors,
-  open,
-  onToggle,
-  promptOpen,
-  onPromptToggle,
-  currentScenarioId,
-  onSelectScenario,
-  onFresh,
-  onCached,
-  onError,
-  onEmpty,
-  activePayload,
-}: DevPanelProps) {
+function DevPanel(props: DevPanelProps) {
+  const {
+    colors,
+    open,
+    onToggle,
+    activeScenarioId,
+    onSelectScenario,
+    activeCop,
+    onNudgeCop,
+    isOverridden,
+    electricity,
+    heatKwh,
+    auxSharePct,
+    outdoorTempC,
+    range,
+    light,
+    statusLabel,
+  } = props;
+
+  const dotColor =
+    light === "green"
+      ? colors.statusGreen
+      : light === "yellow"
+        ? colors.statusAmber
+        : colors.statusRed;
+
   return (
     <View style={[styles.devPanel, { borderColor: colors.statusAmber }]}>
       <Pressable onPress={onToggle} style={styles.devHeader}>
@@ -283,100 +196,83 @@ function DevPanel({
       {open && (
         <View style={styles.devBody}>
           <Text style={[styles.devLabel, { color: colors.mutedForeground }]}>
-            Scenario
+            Assess my energy — scenario
           </Text>
-          <View style={styles.devButtonRow}>
-            {SCENARIOS.map((s) => {
-              const active = s.id === currentScenarioId;
-              return (
-                <Pressable
-                  key={s.id}
-                  onPress={() => onSelectScenario(s.id)}
-                  style={({ pressed }) => [
-                    styles.devButton,
-                    active
-                      ? { backgroundColor: colors.primary, borderColor: colors.primary }
-                      : { borderColor: colors.border, backgroundColor: colors.card },
-                    pressed && { opacity: 0.7 },
-                  ]}
+          {SCENARIO_ORDER.map((id) => {
+            const active = id === activeScenarioId;
+            return (
+              <Pressable
+                key={id}
+                onPress={() => onSelectScenario(id)}
+                style={({ pressed }) => [
+                  styles.scenarioButton,
+                  {
+                    borderColor: active ? BOSCH_BLUE : colors.border,
+                    backgroundColor: active ? colors.muted : colors.card,
+                  },
+                  pressed && { opacity: 0.7 },
+                ]}
+              >
+                <Text
+                  style={[styles.scenarioButtonLabel, { color: colors.foreground }]}
                 >
-                  <Text
-                    style={[
-                      styles.devButtonText,
-                      { color: active ? "#FFFFFF" : colors.foreground },
-                    ]}
-                  >
-                    {s.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
+                  {SCENARIOS[id].devLabel}
+                </Text>
+                {active && (
+                  <Ionicons name="checkmark-circle" size={16} color={BOSCH_BLUE} />
+                )}
+              </Pressable>
+            );
+          })}
 
-          <Text style={[styles.devLabel, { color: colors.mutedForeground, marginTop: 14 }]}>
-            Simulate state
-          </Text>
-          <View style={styles.devButtonRow}>
-            <DevButton label="Fresh call" onPress={onFresh} colors={colors} />
-            <DevButton label="Cached" onPress={onCached} colors={colors} />
-            <DevButton label="Error" onPress={onError} colors={colors} />
-            <DevButton label="New user" onPress={onEmpty} colors={colors} />
-          </View>
-
-          <Pressable
-            onPress={onPromptToggle}
-            style={[styles.promptToggle, { borderTopColor: colors.border }]}
+          <Text
+            style={[styles.devLabel, { color: colors.mutedForeground, marginTop: 16 }]}
           >
-            <Text style={[styles.devLabel, { color: colors.mutedForeground, marginBottom: 0 }]}>
-              View LLM prompt (mock)
-            </Text>
-            <Ionicons
-              name={promptOpen ? "chevron-up" : "chevron-down"}
-              size={14}
-              color={colors.mutedForeground}
-            />
-          </Pressable>
-
-          {promptOpen && (
-            <View style={[styles.promptBox, { backgroundColor: colors.muted }]}>
-              <Text style={[styles.promptLabel, { color: colors.foreground }]}>System prompt</Text>
-              <Text style={[styles.promptText, { color: colors.mutedForeground }]}>
-                {MOCK_SYSTEM_PROMPT}
+            COP override (flips the light live)
+          </Text>
+          <View style={styles.stepperRow}>
+            <Pressable
+              onPress={() => onNudgeCop(-COP_STEP)}
+              style={({ pressed }) => [
+                styles.stepperButton,
+                { borderColor: colors.border, backgroundColor: colors.card },
+                pressed && { opacity: 0.6 },
+              ]}
+            >
+              <Ionicons name="remove" size={20} color={colors.foreground} />
+            </Pressable>
+            <View style={styles.stepperValueWrap}>
+              <View style={[styles.lightDot, { backgroundColor: dotColor }]} />
+              <Text style={[styles.stepperValue, { color: colors.foreground }]}>
+                {activeCop.toFixed(1)}
               </Text>
-              <Text style={[styles.promptLabel, { color: colors.foreground, marginTop: 12 }]}>
-                User payload
-              </Text>
-              <Text style={[styles.promptText, { color: colors.mutedForeground }]}>
-                {JSON.stringify(activePayload, null, 2)}
-              </Text>
+              {isOverridden && (
+                <Text style={[styles.overrideTag, { color: colors.mutedForeground }]}>
+                  override
+                </Text>
+              )}
             </View>
-          )}
+            <Pressable
+              onPress={() => onNudgeCop(COP_STEP)}
+              style={({ pressed }) => [
+                styles.stepperButton,
+                { borderColor: colors.border, backgroundColor: colors.card },
+                pressed && { opacity: 0.6 },
+              ]}
+            >
+              <Ionicons name="add" size={20} color={colors.foreground} />
+            </Pressable>
+          </View>
+
+          <Text style={[styles.readout, { color: colors.mutedForeground }]}>
+            {`Electricity ${electricity} kWh (derived) · Heat ${heatKwh} kWh · Aux ${auxSharePct}% · Outdoor ${outdoorTempC}°C`}
+          </Text>
+          <Text style={[styles.readout, { color: colors.mutedForeground }]}>
+            {`Expected ${range} · ${statusLabel}`}
+          </Text>
         </View>
       )}
     </View>
-  );
-}
-
-function DevButton({
-  label,
-  onPress,
-  colors,
-}: {
-  label: string;
-  onPress: () => void;
-  colors: ReturnType<typeof useColors>;
-}) {
-  return (
-    <Pressable
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.devButton,
-        { borderColor: colors.border, backgroundColor: colors.card },
-        pressed && { opacity: 0.7 },
-      ]}
-    >
-      <Text style={[styles.devButtonText, { color: colors.foreground }]}>{label}</Text>
-    </Pressable>
   );
 }
 
@@ -385,85 +281,49 @@ function DevButton({
 // ------------------------------------------------------------------
 
 const styles = StyleSheet.create({
-  introRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    marginHorizontal: 16,
-    marginBottom: 12,
-  },
-  intro: {
-    flex: 1,
-    fontSize: 13,
-    lineHeight: 18,
-  },
-  betaBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 10,
-  },
-  betaText: {
-    fontSize: 10,
-    fontWeight: "700",
-    letterSpacing: 0.5,
-    textTransform: "lowercase",
-  },
   card: {
     marginHorizontal: 16,
-    padding: 20,
     marginBottom: 16,
+    padding: 20,
+  },
+  trafficLightCard: {
+    alignItems: "center",
+  },
+  circle: {
+    width: 96,
+    height: 96,
+    borderRadius: 48,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 12,
+  },
+  circleValue: {
+    color: "#FFFFFF",
+    fontSize: 28,
+    fontWeight: "700",
+  },
+  rangeText: {
+    fontSize: 13,
+    textAlign: "center",
+  },
+  statusLabel: {
+    fontSize: 15,
+    fontWeight: "700",
+    marginTop: 6,
+    textAlign: "center",
+  },
+  sectionHeading: {
+    fontSize: 15,
+    fontWeight: "700",
+    marginBottom: 10,
   },
   bodyText: {
-    fontSize: 15,
-    lineHeight: 22,
+    fontSize: 16,
+    lineHeight: 24,
   },
   timestamp: {
     fontSize: 12,
-    marginTop: 14,
-  },
-  nextPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 20,
-    borderWidth: StyleSheet.hairlineWidth,
     marginTop: 10,
-    alignSelf: "flex-start",
-  },
-  nextPillText: {
-    fontSize: 12,
-  },
-  centeredBlock: {
-    alignItems: "center",
-    paddingVertical: 18,
-    gap: 6,
-  },
-  loadingText: {
-    fontSize: 13,
-    marginTop: 10,
-  },
-  stateTitle: {
-    fontSize: 16,
-    fontWeight: "700",
-    marginTop: 8,
-    textAlign: "center",
-  },
-  stateBody: {
-    fontSize: 13,
-    lineHeight: 19,
-    textAlign: "center",
-    maxWidth: 280,
-  },
-  retryButton: {
-    marginTop: 14,
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-  },
-  retryText: {
-    color: "#FFFFFF",
-    fontSize: 14,
-    fontWeight: "600",
   },
   devPanel: {
     marginHorizontal: 16,
@@ -496,44 +356,58 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
     marginBottom: 8,
   },
-  devButtonRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 6,
-  },
-  devButton: {
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 16,
-    borderWidth: 1,
-  },
-  devButtonText: {
-    fontSize: 12,
-    fontWeight: "500",
-  },
-  promptToggle: {
+  scenarioButton: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginTop: 14,
-    paddingTop: 10,
-    borderTopWidth: StyleSheet.hairlineWidth,
-  },
-  promptBox: {
-    marginTop: 8,
-    padding: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
     borderRadius: 8,
+    borderWidth: 1,
+    marginBottom: 6,
   },
-  promptLabel: {
-    fontSize: 11,
+  scenarioButtonLabel: {
+    fontSize: 13,
+    flex: 1,
+    marginRight: 8,
+  },
+  stepperRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  stepperButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 8,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  stepperValueWrap: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+  },
+  lightDot: {
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+  },
+  stepperValue: {
+    fontSize: 22,
     fontWeight: "700",
-    textTransform: "uppercase",
-    letterSpacing: 0.3,
-    marginBottom: 4,
   },
-  promptText: {
-    fontFamily: Platform.select({ ios: "Courier", default: "monospace" }),
-    fontSize: 11,
-    lineHeight: 15,
+  overrideTag: {
+    fontSize: 10,
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
+  },
+  readout: {
+    fontSize: 12,
+    lineHeight: 17,
+    marginTop: 10,
   },
 });

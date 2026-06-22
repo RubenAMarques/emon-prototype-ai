@@ -1,0 +1,23 @@
+kind = "mobile"
+previewPath = "/"
+title = "EMON Prototype AI"
+version = "1.0.0"
+id = "emon-prototype-ai"
+router = "expo-domain"
+
+[[integratedSkills]]
+name = "expo"
+version = "1.0.0"
+
+[[services]]
+ensurePreviewReachable = "/status"
+name = "expo"
+paths = [ "/" ]
+localPort = 18116
+
+[services.development]
+run = "pnpm --filter @workspace/emon-prototype-ai run dev"
+
+[services.env]
+PORT = "18116"
+BASE_PATH = "/"
