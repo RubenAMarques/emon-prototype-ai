@@ -91,7 +91,10 @@ export default function EMONScreen() {
         </View>
       </View>
 
-      <Pressable style={({ pressed }) => [styles.metricCard, { backgroundColor: colors.card, borderRadius: colors.radius }, pressed && styles.pressed]}>
+      <Pressable
+        style={({ pressed }) => [styles.metricCard, { backgroundColor: colors.card, borderRadius: colors.radius }, pressed && styles.pressed]}
+        onPress={() => router.push("/efficiency")}
+      >
         <View style={styles.metricContent}>
           <View>
             <Text style={[styles.metricLabel, { color: colors.foreground }]}>Efficiency</Text>

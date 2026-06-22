@@ -75,6 +75,13 @@ function RootLayoutNav() {
           header: (props) => <AssessMyEnergyHeader {...props} />,
         }}
       />
+      <Stack.Screen
+        name="efficiency"
+        options={{
+          title: "Efficiency",
+          header: (props) => <AssessMyEnergyHeader {...props} />,
+        }}
+      />
     </Stack>
   );
 }
