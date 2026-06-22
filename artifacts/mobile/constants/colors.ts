@@ -32,10 +32,10 @@ const colors = {
 
     chartBlue: "#1565C0",
     chartGreen: "#43A047",
-    chartPink: "#D81B60",
+    chartPink: "#CE93D8",
 
     accentBlue: "#1976D2",
-    accentPink: "#C2185B",
+    accentPink: "#CE93D8",
     accentGreen: "#43A047",
     accentPurple: "#7B1FA2",
     accentRed: "#C62828",

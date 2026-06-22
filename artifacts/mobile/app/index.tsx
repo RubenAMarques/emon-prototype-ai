@@ -14,6 +14,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "@/hooks/useColors";
 
 const PERIODS = ["Today", "Month", "Year", "All"];
+const AXIS_VALUES = [0, 750, 1500, 2250, 3000, 3750, 4500, 5250];
+const AXIS_MAX = 5250;
 
 export default function EMONScreen() {
   const colors = useColors();
@@ -36,10 +38,11 @@ export default function EMONScreen() {
       contentContainerStyle={{ paddingBottom: bottomPad + 20 }}
       showsVerticalScrollIndicator={false}
     >
+      {/* ── Header card ── */}
       <View style={[styles.headerCard, { backgroundColor: colors.card, borderRadius: colors.radius }]}>
         <View style={styles.headerLeft}>
           <View style={[styles.headerIcon, { backgroundColor: colors.primary, borderRadius: 8 }]}>
-            <MaterialCommunityIcons name="lightning-bolt" size={20} color="#FFFFFF" />
+            <MaterialCommunityIcons name="chart-line" size={20} color="#FFFFFF" />
           </View>
           <View>
             <Text style={[styles.headerTitle, { color: colors.foreground }]}>Energy Monitoring</Text>
@@ -51,6 +54,7 @@ export default function EMONScreen() {
         </Pressable>
       </View>
 
+      {/* ── Period tabs ── */}
       <View style={[styles.periodRow, { backgroundColor: colors.card, borderRadius: colors.radius }]}>
         {PERIODS.map((p) => (
           <Pressable
@@ -66,31 +70,55 @@ export default function EMONScreen() {
         ))}
       </View>
 
+      {/* ── Chart card ── */}
       <View style={[styles.card, { backgroundColor: colors.card, borderRadius: colors.radius }]}>
         <Text style={[styles.chartSubtitle, { color: colors.mutedForeground }]}>Lifetime values of your system</Text>
         <View style={styles.chartContainer}>
-          <View style={styles.barRow}>
-            <View style={[styles.barSegment, { flex: blueRatio, backgroundColor: colors.chartBlue, borderTopLeftRadius: 3, borderBottomLeftRadius: 3 }]}>
-              <Text style={styles.barLabel}>1502,2</Text>
+          {/* Bars + grid lines */}
+          <View style={styles.barsWrapper}>
+            {/* Grid lines (drawn first, behind bars) */}
+            {AXIS_VALUES.map((v) => (
+              <View
+                key={v}
+                style={[
+                  styles.gridLine,
+                  {
+                    left: `${(v / AXIS_MAX) * 100}%` as unknown as number,
+                    backgroundColor: colors.border,
+                  },
+                ]}
+              />
+            ))}
+
+            {/* Blue + green bar */}
+            <View style={styles.barRow}>
+              <View style={[styles.barSegment, { flex: blueRatio, backgroundColor: colors.chartBlue, borderTopLeftRadius: 3, borderBottomLeftRadius: 3 }]}>
+                <Text style={styles.barLabel}>1502,2</Text>
+              </View>
+              <View style={[styles.barSegment, { flex: greenRatio, backgroundColor: colors.chartGreen, borderTopRightRadius: 3, borderBottomRightRadius: 3 }]}>
+                <Text style={[styles.barLabel, { textAlign: "right" }]}>3605,3</Text>
+              </View>
             </View>
-            <View style={[styles.barSegment, { flex: greenRatio, backgroundColor: colors.chartGreen, borderTopRightRadius: 3, borderBottomRightRadius: 3 }]}>
-              <Text style={[styles.barLabel, { textAlign: "right" }]}>3605,3</Text>
+
+            {/* Lavender bar */}
+            <View style={styles.pinkBarRow}>
+              <View style={[styles.barSegment, { flex: 1, backgroundColor: colors.chartPink, borderRadius: 3 }]}>
+                <Text style={[styles.barLabel, { textAlign: "right" }]}>5107,5</Text>
+              </View>
             </View>
           </View>
-          <View style={styles.pinkBarRow}>
-            <View style={[styles.barSegment, { flex: 1, backgroundColor: colors.chartPink, borderRadius: 3 }]}>
-              <Text style={[styles.barLabel, { textAlign: "right" }]}>5107,5</Text>
-            </View>
-          </View>
+
+          {/* Axis labels + kWh inline */}
           <View style={styles.chartAxis}>
-            {[0, 750, 1500, 2250, 3000, 3750, 4500, 5250].map((v) => (
+            {AXIS_VALUES.map((v) => (
               <Text key={v} style={[styles.axisLabel, { color: colors.mutedForeground }]}>{v}</Text>
             ))}
+            <Text style={[styles.axisLabel, { color: colors.mutedForeground }]}>kWh</Text>
           </View>
-          <Text style={[styles.axisUnit, { color: colors.mutedForeground }]}>kWh</Text>
         </View>
       </View>
 
+      {/* ── Efficiency metric ── */}
       <Pressable
         style={({ pressed }) => [styles.metricCard, { backgroundColor: colors.card, borderRadius: colors.radius }, pressed && styles.pressed]}
         onPress={() => router.push("/efficiency")}
@@ -98,12 +126,16 @@ export default function EMONScreen() {
         <View style={styles.metricContent}>
           <View>
             <Text style={[styles.metricLabel, { color: colors.foreground }]}>Efficiency</Text>
-            <Text style={[styles.metricValue, { color: colors.foreground }]}>3.4 (overall)</Text>
+            <Text style={[styles.metricValue, { color: colors.foreground }]}>
+              <Text style={{ fontWeight: "700" }}>3.4</Text>
+              {" (overall)"}
+            </Text>
           </View>
           <Ionicons name="chevron-forward" size={18} color={colors.mutedForeground} />
         </View>
       </Pressable>
 
+      {/* ── Consumed Electricity ── */}
       <Pressable style={({ pressed }) => [styles.metricCard, { backgroundColor: colors.card, borderRadius: colors.radius }, pressed && styles.pressed]}>
         <View style={[styles.accentBorder, { backgroundColor: colors.accentBlue }]} />
         <View style={styles.metricContent}>
@@ -115,6 +147,7 @@ export default function EMONScreen() {
         </View>
       </Pressable>
 
+      {/* ── Generated Heat/Cool ── */}
       <Pressable style={({ pressed }) => [styles.metricCard, { backgroundColor: colors.card, borderRadius: colors.radius }, pressed && styles.pressed]}>
         <View style={[styles.accentBorder, { backgroundColor: colors.accentPink }]} />
         <View style={styles.metricContent}>
@@ -126,20 +159,23 @@ export default function EMONScreen() {
         </View>
       </Pressable>
 
+      {/* ── Info box ── */}
       <View style={[styles.infoBox, { backgroundColor: colors.card, borderRadius: colors.radius }]}>
         <View style={[styles.infoBorder, { backgroundColor: colors.accentGreen }]} />
-        <MaterialCommunityIcons name="weather-sunny-off" size={20} color={colors.accentGreen} style={{ marginRight: 8, marginTop: 2 }} />
+        <MaterialCommunityIcons name="recycle" size={20} color={colors.accentGreen} style={{ marginRight: 8, marginTop: 2 }} />
         <Text style={[styles.infoText, { color: colors.mutedForeground }]}>
           <Text style={[styles.infoBold, { color: colors.foreground }]}>71%</Text>
           {" (3605,3 kWh) is energy extracted from the outdoor environment."}
         </Text>
       </View>
 
+      {/* ── Advanced View button ── */}
       <Pressable style={({ pressed }) => [styles.advancedButton, { backgroundColor: colors.navyButton, borderRadius: colors.radius }, pressed && { opacity: 0.85 }]}>
         <MaterialCommunityIcons name="monitor-dashboard" size={18} color="#FFFFFF" />
         <Text style={styles.advancedButtonText}>Advanced View</Text>
       </Pressable>
 
+      {/* ── My energy monitoring section ── */}
       <Text style={[styles.sectionTitle, { color: colors.foreground }]}>My energy monitoring</Text>
 
       <View style={[styles.card, { backgroundColor: colors.card, borderRadius: colors.radius }]}>
@@ -248,15 +284,27 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingBottom: 12,
   },
+  barsWrapper: {
+    position: "relative",
+    marginBottom: 6,
+  },
+  gridLine: {
+    position: "absolute",
+    top: 0,
+    bottom: 0,
+    width: 1,
+    zIndex: 0,
+  },
   barRow: {
     flexDirection: "row",
     height: 32,
     marginBottom: 6,
+    zIndex: 1,
   },
   pinkBarRow: {
     flexDirection: "row",
     height: 32,
-    marginBottom: 6,
+    zIndex: 1,
   },
   barSegment: {
     justifyContent: "center",
@@ -274,11 +322,6 @@ const styles = StyleSheet.create({
   },
   axisLabel: {
     fontSize: 10,
-  },
-  axisUnit: {
-    textAlign: "right",
-    fontSize: 10,
-    marginTop: 2,
   },
   metricCard: {
     marginHorizontal: 16,
