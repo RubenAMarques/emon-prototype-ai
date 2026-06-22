@@ -1,4 +1,5 @@
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import {
   Platform,
@@ -12,6 +13,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import EfficiencyDiagram from "@/components/EfficiencyDiagram";
 import { useColors } from "@/hooks/useColors";
+import { DEFAULT_SCENARIO_ID, SCENARIOS, STATUS_LABELS, trafficLightFor } from "@/lib/assessment";
 
 const PERIODS = ["Month", "Year", "All"];
 const BOSCH_BLUE = "#005691";
@@ -34,8 +36,19 @@ const PERIOD_SUBTITLES: Record<string, string> = {
 export default function EfficiencyScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const router = useRouter();
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
   const [activePeriod, setActivePeriod] = useState("Month");
+
+  const isMonthTab = activePeriod === "Month";
+  const assessScenario = SCENARIOS[DEFAULT_SCENARIO_ID];
+  const assessLight = trafficLightFor(assessScenario.cop, assessScenario.expectedLow);
+  const assessLightColor =
+    assessLight === "green"
+      ? colors.statusGreen
+      : assessLight === "yellow"
+        ? colors.statusAmber
+        : colors.statusRed;
 
   return (
     <ScrollView
@@ -73,6 +86,24 @@ export default function EfficiencyScreen() {
           </Pressable>
         ))}
       </View>
+
+      {/* ── This month's status (referral to the full assessment) ── */}
+      {isMonthTab && (
+        <Pressable
+          onPress={() => router.push("/assess-my-energy")}
+          style={({ pressed }) => [
+            styles.statusStrip,
+            { backgroundColor: `${assessLightColor}1A`, borderRadius: colors.radius },
+            pressed && styles.pressed,
+          ]}
+        >
+          <View style={[styles.statusDot, { backgroundColor: assessLightColor }]} />
+          <Text style={[styles.statusStripText, { color: assessLightColor }]}>
+            {STATUS_LABELS[assessLight]}
+          </Text>
+          <Ionicons name="chevron-forward" size={16} color={assessLightColor} />
+        </Pressable>
+      )}
 
       {/* ── Hero ── */}
       <View
@@ -165,6 +196,28 @@ const styles = StyleSheet.create({
     right: 8,
     height: 2,
     borderRadius: 1,
+  },
+  statusStrip: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginHorizontal: 16,
+    marginBottom: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    gap: 8,
+  },
+  statusDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+  },
+  statusStripText: {
+    flex: 1,
+    fontSize: 13,
+    fontWeight: "600",
+  },
+  pressed: {
+    opacity: 0.7,
   },
   heroCard: {
     marginHorizontal: 16,

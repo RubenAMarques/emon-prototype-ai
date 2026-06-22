@@ -49,9 +49,6 @@ function AssessMyEnergyHeader({
           hitSlop={10}
         >
           <Ionicons name="chevron-back" size={24} color={BOSCH_BLUE} />
-          <Text style={styles.headerBackText} numberOfLines={1}>
-            My energy monitoring
-          </Text>
         </Pressable>
         <Text style={styles.headerTitleText} numberOfLines={1}>
           {options.title ?? "Assess my energy"}
@@ -135,13 +132,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 4,
-    maxWidth: "55%",
     zIndex: 1,
-  },
-  headerBackText: {
-    fontSize: 17,
-    color: BOSCH_BLUE,
-    marginLeft: 2,
   },
   headerTitleText: {
     flex: 1,
