@@ -2,99 +2,171 @@
  * Prototype-only constants and mock data for the "Assess my energy" feature.
  *
  * In the real app the assessment is produced by an on-demand LLM call; this
- * file stands in for that call so the UI can be iterated without a provider.
+ * file stands in for that call. Each scenario is a complete, realistic
+ * combination of the underlying variables (COP, outdoor temp, aux-heater
+ * share, electricity, heat) plus a hand-written paragraph that matches those
+ * numbers — the kind of output the LLM would produce. The dev menu switches
+ * between scenarios, and a COP override lets the presenter flip the traffic
+ * light live (which re-derives electricity = heat / COP).
  */
 
-// Freeze period (client-side cache). 24h is the PRD-confirmed value (April 2026).
-export const FREEZE_PERIOD_MS = 24 * 60 * 60 * 1000;
+export type TrafficLight = "green" | "yellow" | "red";
 
-export type PeriodContext = "last_completed_month" | "current_month_in_progress";
+export type ScenarioId =
+  | "on_track"
+  | "slightly_below"
+  | "significantly_below"
+  | "aux_heavy"
+  | "cold_snap"
+  | "mild_month";
 
-// Mock LLM responses per PRD period rule:
-// - Days 1–6 of a new month: show "last completed month" assessment.
-// - Day 7 onwards: show "current month in progress" assessment.
-export const MOCK_ASSESSMENTS_LAST_COMPLETED: string[] = [
-  "In March you used 312 kWh of electricity and generated about 1,050 kWh of heat, which gives you a COP of 3.4. That is consistent with typical performance at your average outdoor temperature of 6°C this month, and slightly better than February when outdoor conditions were colder. Your heat pump handled almost all of the heating demand, with your auxiliary heater contributing less than 5%, a good indicator that your system is sized appropriately for your home.",
-  "This month your system consumed 298 kWh of electricity to deliver 980 kWh of heat, for a COP of 3.3. Outdoor temperatures averaged 5°C, which is on the colder side of what your heat pump handles efficiently. Your auxiliary heater contributed about 12% of the total heat output, a bit higher than last month but expected for the colder second half of March.",
-  "In March you used 285 kWh of electricity and generated roughly 1,100 kWh of heat, giving you a COP of 3.9. This is a strong result for your system type and the outdoor conditions you experienced this month (average 7°C). Your auxiliary heater stayed under 3% of total output, indicating the heat pump alone handled your heating demand efficiently.",
-];
-
-export const MOCK_ASSESSMENTS_IN_PROGRESS: string[] = [
-  "So far in April (12 days) you have used 98 kWh of electricity and generated about 330 kWh of heat, tracking a COP of 3.4. That is in line with your March performance at similar outdoor conditions. The month is still in progress and your assessment will refine as more days of data come in.",
-  "In the first 15 days of April your system consumed 118 kWh of electricity to deliver 402 kWh of heat, for an in-progress COP of 3.4. Outdoor temperatures averaged 9°C, milder than March, and your auxiliary heater contributed under 2% of total output. On current trends you are on track for a stronger month than March.",
-  "Your April assessment so far (10 days in) shows 86 kWh consumed and 305 kWh generated, with an in-progress COP of 3.5. Auxiliary heater share is minimal at 2%, and outdoor conditions have been mild at 10°C on average. These early numbers look consistent with typical heat pump performance at this time of year; the assessment will update as the month continues.",
-];
-
-// Representative system prompt and payload. Shown read-only in the dev panel
-// so stakeholders can see what the real LLM call would look like.
-export const MOCK_SYSTEM_PROMPT = `You are a heat pump energy assessment assistant for a Bosch Home Comfort Group app. Produce a plain-language paragraph (3 to 5 sentences) assessing the user's monthly heat pump performance based on the data provided.
-
-Period context rules:
-- When period_context is "last_completed_month", frame the copy as a recap of the completed month (e.g. "In March you used...").
-- When period_context is "current_month_in_progress", frame the copy explicitly as "so far in [month] ([days_elapsed] days)" and note the assessment will refine as more days of data arrive.
-
-Heat pump domain context:
-- Expected COP ranges: 3.5+ is very good for outdoor temps above 5°C; 3.0 to 3.5 is typical for 0 to 5°C; 2.5 to 3.0 is acceptable for -5 to 0°C.
-- Auxiliary heater share: under 10% is ideal, 10 to 20% is normal in cold weather, above 25% may indicate system sizing or configuration issues.
-- Seasonality: winter COP is naturally lower due to colder outdoor temps.
-- Phrasing rules: neutral, informative, never name specific faults or components, never recommend paid services, never imply "off" is efficient.
-- Output: a single paragraph, 3 to 5 sentences, in the user's language.`;
-
-export const MOCK_USER_PAYLOAD_LAST_COMPLETED = {
-  month: "March 2026",
-  consumed_kwh: 312,
-  generated_kwh: 1050,
-  monthly_cop: 3.4,
-  avg_outdoor_temp_c: 6,
-  aux_heater_share_pct: 4,
-  previous_month_cop: 3.2,
-  previous_month_avg_outdoor_temp_c: 3,
-  locale: "en",
-  system_type: "HP",
-  period_context: "last_completed_month" as PeriodContext,
-  days_elapsed: 31,
-};
-
-export const MOCK_USER_PAYLOAD_IN_PROGRESS = {
-  month: "April 2026",
-  consumed_kwh: 98,
-  generated_kwh: 330,
-  monthly_cop: 3.4,
-  avg_outdoor_temp_c: 9,
-  aux_heater_share_pct: 2,
-  previous_month_cop: 3.4,
-  previous_month_avg_outdoor_temp_c: 6,
-  locale: "en",
-  system_type: "HP",
-  period_context: "current_month_in_progress" as PeriodContext,
-  days_elapsed: 12,
-};
-
-// Default payload kept for backwards compatibility with existing imports.
-export const MOCK_USER_PAYLOAD = MOCK_USER_PAYLOAD_LAST_COMPLETED;
-
-export function getMockPayload(periodContext: PeriodContext) {
-  return periodContext === "current_month_in_progress"
-    ? MOCK_USER_PAYLOAD_IN_PROGRESS
-    : MOCK_USER_PAYLOAD_LAST_COMPLETED;
+export interface Scenario {
+  id: ScenarioId;
+  devLabel: string;
+  month: string;
+  cop: number;
+  expectedLow: number;
+  expectedHigh: number;
+  outdoorTempC: number;
+  heatKwh: number;
+  auxSharePct: number;
+  prevMonthCop: number;
+  prevMonthTempC: number;
+  assessment: string;
 }
 
-export function pickRandomAssessment(
-  periodContext: PeriodContext = "last_completed_month"
-): string {
-  const pool =
-    periodContext === "current_month_in_progress"
-      ? MOCK_ASSESSMENTS_IN_PROGRESS
-      : MOCK_ASSESSMENTS_LAST_COMPLETED;
-  const idx = Math.floor(Math.random() * pool.length);
-  return pool[idx] ?? pool[0]!;
+// Static demo strings (not computed) per PRD for this iteration.
+export const GENERATED_AT_LABEL = "18 Jun 2026, 09:14";
+export const NEXT_REFRESH_AT_LABEL = "19 Jun 2026, 09:14";
+
+export const DEFAULT_SCENARIO_ID: ScenarioId = "slightly_below";
+
+export const SCENARIO_ORDER: ScenarioId[] = [
+  "on_track",
+  "slightly_below",
+  "significantly_below",
+  "aux_heavy",
+  "cold_snap",
+  "mild_month",
+];
+
+export const SCENARIOS: Record<ScenarioId, Scenario> = {
+  on_track: {
+    id: "on_track",
+    devLabel: "🟢 On track",
+    month: "March",
+    cop: 3.8,
+    expectedLow: 3.4,
+    expectedHigh: 3.8,
+    outdoorTempC: 6,
+    heatKwh: 1248,
+    auxSharePct: 9,
+    prevMonthCop: 3.5,
+    prevMonthTempC: 2,
+    assessment:
+      "In March your heat pump ran at a COP of 3.8, which is right in line with what's expected for an average outdoor temperature of 6°C. You generated 1,248 kWh of heat from 328 kWh of electricity, and your auxiliary heater contributed just 9% of total demand — a healthy share for this time of year. Compared to February, your efficiency actually improved slightly despite warmer conditions, which is a good sign. Overall, your system had a solid month.",
+  },
+  slightly_below: {
+    id: "slightly_below",
+    devLabel: "🟡 Slightly below",
+    month: "March",
+    cop: 3.2,
+    expectedLow: 3.4,
+    expectedHigh: 3.8,
+    outdoorTempC: 6,
+    heatKwh: 998,
+    auxSharePct: 18,
+    prevMonthCop: 3.5,
+    prevMonthTempC: 2,
+    assessment:
+      "In March your heat pump ran at a COP of 3.2, which is slightly below what's typically expected for an average outdoor temperature of 6°C — the usual range is 3.4 to 3.8. You generated 998 kWh of heat from 312 kWh of electricity, but your auxiliary heater covered 18% of total demand, which is on the higher side for mild conditions. Worth noting: February had colder temperatures and delivered a COP of 3.5, so the dip this month is worth keeping an eye on. Nothing urgent, but it is a good topic to raise at your next scheduled installer visit.",
+  },
+  significantly_below: {
+    id: "significantly_below",
+    devLabel: "🔴 Significantly below",
+    month: "March",
+    cop: 2.6,
+    expectedLow: 3.4,
+    expectedHigh: 3.8,
+    outdoorTempC: 6,
+    heatKwh: 811,
+    auxSharePct: 34,
+    prevMonthCop: 3.5,
+    prevMonthTempC: 2,
+    assessment:
+      "In March your heat pump ran at a COP of 2.6, which is notably below the expected range of 3.4 to 3.8 for an average outdoor temperature of 6°C. Your auxiliary heater stepped in to cover 34% of total heating demand — significantly more than usual for these conditions, which tends to increase running costs. February delivered a COP of 3.5 under colder conditions, so the drop this month stands out. We recommend discussing this with your installer at your next visit — they can check whether any adjustments to the system settings would help.",
+  },
+  aux_heavy: {
+    id: "aux_heavy",
+    devLabel: "🔴 Aux-heavy",
+    month: "March",
+    cop: 2.6,
+    expectedLow: 3.4,
+    expectedHigh: 3.8,
+    outdoorTempC: 4,
+    heatKwh: 1027,
+    auxSharePct: 32,
+    prevMonthCop: 3.5,
+    prevMonthTempC: 2,
+    assessment:
+      "In March your heat pump ran at a COP of 2.6, below the expected range of 3.4 to 3.8 for an average outdoor temperature of 4°C. The standout this month is your auxiliary heater, which covered 32% of total heating demand — well above the 10% or so that's typical for these conditions. Because the backup heater is far less efficient than the heat pump itself, this heavy reliance is what pulled your overall COP down. February delivered a COP of 3.5 with a much smaller aux contribution, so it's worth raising the auxiliary usage with your installer at your next visit.",
+  },
+  cold_snap: {
+    id: "cold_snap",
+    devLabel: "🟢 Cold snap (coping)",
+    month: "January",
+    cop: 2.9,
+    expectedLow: 2.8,
+    expectedHigh: 3.3,
+    outdoorTempC: -2,
+    heatKwh: 1218,
+    auxSharePct: 15,
+    prevMonthCop: 3.1,
+    prevMonthTempC: 2,
+    assessment:
+      "In January your heat pump ran at a COP of 2.9. While that's lower than you'd see in milder months, it's actually on track for an average outdoor temperature of -2°C, where the expected range is 2.8 to 3.3. You generated 1,218 kWh of heat from 420 kWh of electricity, and your auxiliary heater covered 15% of demand — normal for a cold spell like this. Heat pump efficiency naturally dips in deep cold, so this is a healthy result for the conditions, and you can expect COP to climb again as temperatures rise.",
+  },
+  mild_month: {
+    id: "mild_month",
+    devLabel: "🟢 Mild month",
+    month: "April",
+    cop: 4.0,
+    expectedLow: 3.6,
+    expectedHigh: 4.1,
+    outdoorTempC: 11,
+    heatKwh: 720,
+    auxSharePct: 2,
+    prevMonthCop: 3.4,
+    prevMonthTempC: 6,
+    assessment:
+      "In April your heat pump ran at a COP of 4.0, right in the expected range of 3.6 to 4.1 for a mild average outdoor temperature of 11°C. You generated 720 kWh of heat from just 180 kWh of electricity, and your auxiliary heater was barely used at 2% of demand. Warmer outdoor conditions let the heat pump work at its most efficient, which is why this is one of your strongest months. Nicely done.",
+  },
+};
+
+// Status label shown under the traffic-light circle, per state.
+export const STATUS_LABELS: Record<TrafficLight, string> = {
+  green: "Your efficiency is on track",
+  yellow: "Slightly below expectations",
+  red: "Significantly below expectations",
+};
+
+/**
+ * Traffic-light state from a COP and the scenario's expected range.
+ * - green:  at or above the bottom of the expected range
+ * - yellow: up to 0.4 below the range (slightly below)
+ * - red:    more than 0.4 below the range (significantly below)
+ */
+export function trafficLightFor(cop: number, expectedLow: number): TrafficLight {
+  if (cop >= expectedLow) return "green";
+  if (cop >= expectedLow - 0.4) return "yellow";
+  return "red";
 }
 
-export function formatTimestamp(ms: number): string {
-  const d = new Date(ms);
-  const day = d.getDate();
-  const month = d.toLocaleString("en-GB", { month: "long" });
-  const hh = String(d.getHours()).padStart(2, "0");
-  const mm = String(d.getMinutes()).padStart(2, "0");
-  return `${day} ${month}, ${hh}:${mm}`;
+// Electricity is derived: COP = heat / electricity  =>  electricity = heat / COP.
+export function derivedElectricityKwh(heatKwh: number, cop: number): number {
+  return Math.round(heatKwh / cop);
+}
+
+export function formatRange(scenario: Scenario): string {
+  return `${scenario.expectedLow.toFixed(1)}–${scenario.expectedHigh.toFixed(1)}`;
 }

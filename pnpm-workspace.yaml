@@ -36,6 +36,7 @@ minimumReleaseAgeExclude:
 
 packages:
   - artifacts/*
+  - emon-prototype-ai
   - lib/*
   - lib/integrations/*
   - scripts
