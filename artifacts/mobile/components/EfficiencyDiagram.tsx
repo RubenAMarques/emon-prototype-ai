@@ -6,42 +6,15 @@ import { useColors } from "@/hooks/useColors";
 
 const BOSCH_BLUE = "#005691";
 const LAVENDER = "#CE93D8";
-const ICON_BG = "#E8F0F8";
+const ICON_BG = "#E3EEF5";
 const DIAGRAM_BG = "#EDEEF0";
 
 const MODE_ICONS = [
-  { name: "radiator" as const, key: "heat" },
-  { name: "snowflake" as const, key: "cool" },
+  { name: "radiator"   as const, key: "heat"  },
+  { name: "snowflake"  as const, key: "cool"  },
   { name: "water-pump" as const, key: "water" },
-  { name: "pool" as const, key: "pool" },
+  { name: "pool"       as const, key: "pool"  },
 ];
-
-function ArrowRight({
-  color,
-  label,
-  flex,
-}: {
-  color: string;
-  label: string;
-  flex: number;
-}) {
-  return (
-    <View style={[styles.arrowWrap, { flex }]}>
-      <Text style={[styles.arrowLabel, { color }]}>{label}</Text>
-      <View style={styles.arrowRow}>
-        <View style={[styles.arrowShaft, { backgroundColor: color }]} />
-        <View
-          style={[
-            styles.arrowHead,
-            {
-              borderLeftColor: color,
-            },
-          ]}
-        />
-      </View>
-    </View>
-  );
-}
 
 export default function EfficiencyDiagram() {
   const colors = useColors();
@@ -58,7 +31,7 @@ export default function EfficiencyDiagram() {
         <View style={styles.buildingIconsRow}>
           {MODE_ICONS.map((m) => (
             <View key={m.key} style={[styles.modeIconCircle, { backgroundColor: ICON_BG }]}>
-              <MaterialCommunityIcons name={m.name} size={14} color={BOSCH_BLUE} />
+              <MaterialCommunityIcons name={m.name} size={13} color={BOSCH_BLUE} />
             </View>
           ))}
         </View>
@@ -67,31 +40,33 @@ export default function EfficiencyDiagram() {
         <View style={styles.diagramRow}>
           {/* Left: tower */}
           <View style={styles.towerCol}>
-            <MaterialCommunityIcons
-              name="transmission-tower"
-              size={40}
-              color="#9E9E9E"
-            />
+            <MaterialCommunityIcons name="transmission-tower" size={44} color="#9E9E9E" />
           </View>
 
-          {/* Blue arrow: 1 kWh */}
-          <ArrowRight color={BOSCH_BLUE} label="1 kWh" flex={2} />
+          {/* Blue arrow — "1 kWh" label inside left of shaft */}
+          <View style={styles.leftArrowWrap}>
+            <View style={[styles.leftShaft, { backgroundColor: BOSCH_BLUE }]}>
+              <Text style={styles.leftArrowText}>1 kWh</Text>
+            </View>
+            <View style={[styles.arrowHead, { borderLeftColor: BOSCH_BLUE }]} />
+          </View>
 
           {/* Centre: heat pump unit */}
           <View style={[styles.heatPumpCircle, { backgroundColor: BOSCH_BLUE }]}>
             <MaterialCommunityIcons name="heat-pump" size={22} color="#FFFFFF" />
           </View>
 
-          {/* Lavender arrow: 3.4 kWh */}
-          <ArrowRight color={LAVENDER} label="3.4 kWh" flex={3} />
+          {/* Pink arrow — "3.4 kWh" bold text inside shaft */}
+          <View style={styles.rightArrowWrap}>
+            <View style={[styles.rightShaft, { backgroundColor: LAVENDER }]}>
+              <Text style={styles.rightArrowText}>3.4 kWh</Text>
+            </View>
+            <View style={[styles.arrowHead, { borderLeftColor: LAVENDER }]} />
+          </View>
 
           {/* Right: building */}
           <View style={styles.buildingCol}>
-            <MaterialCommunityIcons
-              name="home"
-              size={44}
-              color="#BDBDBD"
-            />
+            <MaterialCommunityIcons name="home" size={44} color="#BDBDBD" />
           </View>
         </View>
       </View>
@@ -125,41 +100,65 @@ const styles = StyleSheet.create({
   diagramRow: {
     flexDirection: "row",
     alignItems: "center",
-    minHeight: 56,
+    minHeight: 60,
   },
   towerCol: {
     alignItems: "center",
     justifyContent: "flex-end",
-    width: 44,
+    width: 40,
   },
   buildingCol: {
     alignItems: "center",
     justifyContent: "flex-end",
-    width: 44,
+    width: 40,
   },
-  arrowWrap: {
-    paddingHorizontal: 4,
-  },
-  arrowLabel: {
-    fontSize: 11,
-    fontWeight: "700",
-    textAlign: "center",
-    marginBottom: 2,
-  },
-  arrowRow: {
+  /* Left (blue) arrow */
+  leftArrowWrap: {
+    flex: 2,
     flexDirection: "row",
     alignItems: "center",
+    paddingHorizontal: 2,
   },
-  arrowShaft: {
+  leftShaft: {
     flex: 1,
-    height: 10,
+    height: 22,
+    borderTopLeftRadius: 3,
+    borderBottomLeftRadius: 3,
+    justifyContent: "center",
+    paddingLeft: 6,
   },
+  leftArrowText: {
+    color: "#FFFFFF",
+    fontSize: 10,
+    fontWeight: "700",
+  },
+  /* Right (lavender) arrow */
+  rightArrowWrap: {
+    flex: 3,
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 2,
+  },
+  rightShaft: {
+    flex: 1,
+    height: 32,
+    borderTopLeftRadius: 3,
+    borderBottomLeftRadius: 3,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  rightArrowText: {
+    color: "#FFFFFF",
+    fontSize: 15,
+    fontWeight: "700",
+  },
+  /* Shared arrowhead */
   arrowHead: {
     width: 0,
     height: 0,
-    borderTopWidth: 8,
-    borderBottomWidth: 8,
-    borderLeftWidth: 12,
+    borderTopWidth: 11,
+    borderBottomWidth: 11,
+    borderLeftWidth: 14,
     borderTopColor: "transparent",
     borderBottomColor: "transparent",
   },

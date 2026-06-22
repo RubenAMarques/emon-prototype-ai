@@ -15,19 +15,27 @@ import { useColors } from "@/hooks/useColors";
 
 const PERIODS = ["Month", "Year", "All"];
 const BOSCH_BLUE = "#005691";
+const INACTIVE_ICON_BG = "#F0F0F0";
+const INACTIVE_COLOR = "#BDBDBD";
 
 const MODES = [
-  { key: "heating", label: "Heating", icon: "radiator" as const },
-  { key: "cooling", label: "Cooling", icon: "snowflake" as const },
-  { key: "hot-water", label: "Hot Water", icon: "water-pump" as const },
-  { key: "pool", label: "Swimming Pool", icon: "pool" as const },
+  { key: "heating",  label: "Heating",       icon: "radiator"   as const, active: true  },
+  { key: "cooling",  label: "Cooling",        icon: "snowflake"  as const, active: false },
+  { key: "hot-water",label: "Hot Water",      icon: "water-pump" as const, active: true  },
+  { key: "pool",     label: "Swimming Pool",  icon: "pool"       as const, active: false },
 ];
+
+const PERIOD_SUBTITLES: Record<string, string> = {
+  Month: "1 - 24 March 2026",
+  Year:  "Jan - Dec 2025",
+  All:   "Lifetime values",
+};
 
 export default function EfficiencyScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
-  const [activePeriod, setActivePeriod] = useState("All");
+  const [activePeriod, setActivePeriod] = useState("Month");
 
   return (
     <ScrollView
@@ -35,7 +43,7 @@ export default function EfficiencyScreen() {
       contentContainerStyle={{ paddingBottom: bottomPad + 24 }}
       showsVerticalScrollIndicator={false}
     >
-      {/* Period tabs */}
+      {/* ── Period tabs ── */}
       <View
         style={[
           styles.periodRow,
@@ -66,7 +74,7 @@ export default function EfficiencyScreen() {
         ))}
       </View>
 
-      {/* Hero value */}
+      {/* ── Hero ── */}
       <View
         style={[
           styles.heroCard,
@@ -75,43 +83,61 @@ export default function EfficiencyScreen() {
       >
         <Text style={styles.heroValue}>3.4</Text>
         <Text style={[styles.heroSubtitle, { color: colors.mutedForeground }]}>
-          Lifetime values of your system
+          {PERIOD_SUBTITLES[activePeriod]}
         </Text>
       </View>
 
-      {/* COP Diagram */}
+      {/* ── COP Diagram ── */}
       <EfficiencyDiagram />
 
-      {/* Mode list */}
-      <View
-        style={[
-          styles.modeCard,
-          { backgroundColor: colors.card, borderRadius: colors.radius },
-        ]}
-      >
-        {MODES.map((mode, index) => (
-          <React.Fragment key={mode.key}>
-            {index > 0 && (
-              <View style={[styles.divider, { backgroundColor: colors.border }]} />
-            )}
-            <View style={styles.modeRow}>
-              <View style={[styles.modeIconWrap, { backgroundColor: "#E8F0F8" }]}>
-                <MaterialCommunityIcons
-                  name={mode.icon}
-                  size={22}
-                  color={BOSCH_BLUE}
-                />
-              </View>
-              <Text style={[styles.modeLabel, { color: colors.foreground }]}>
-                {mode.label}
-              </Text>
+      {/* ── Mode rows (individual cards) ── */}
+      {MODES.map((mode) => (
+        <View
+          key={mode.key}
+          style={[
+            styles.modeCard,
+            {
+              backgroundColor: colors.card,
+              borderRadius: colors.radius,
+            },
+          ]}
+        >
+          {mode.active && (
+            <View style={[styles.activeAccent, { backgroundColor: BOSCH_BLUE }]} />
+          )}
+          <View style={styles.modeRow}>
+            <View
+              style={[
+                styles.modeIconWrap,
+                {
+                  backgroundColor: mode.active ? "#E3EEF5" : INACTIVE_ICON_BG,
+                },
+              ]}
+            >
+              <MaterialCommunityIcons
+                name={mode.icon}
+                size={22}
+                color={mode.active ? BOSCH_BLUE : INACTIVE_COLOR}
+              />
+            </View>
+            <Text
+              style={[
+                styles.modeLabel,
+                { color: mode.active ? colors.foreground : colors.mutedForeground },
+              ]}
+            >
+              {mode.label}
+            </Text>
+            {mode.active ? (
               <View style={[styles.checkCircle, { backgroundColor: BOSCH_BLUE }]}>
                 <Ionicons name="checkmark" size={14} color="#FFFFFF" />
               </View>
-            </View>
-          </React.Fragment>
-        ))}
-      </View>
+            ) : (
+              <View style={[styles.checkCircleEmpty, { borderColor: colors.border }]} />
+            )}
+          </View>
+        </View>
+      ))}
     </ScrollView>
   );
 }
@@ -143,25 +169,30 @@ const styles = StyleSheet.create({
   heroCard: {
     marginHorizontal: 16,
     marginBottom: 8,
-    paddingVertical: 20,
+    paddingVertical: 12,
     alignItems: "center",
   },
   heroValue: {
-    fontSize: 48,
+    fontSize: 28,
     fontWeight: "700",
     color: "#1A1A1A",
-    lineHeight: 54,
+    lineHeight: 34,
   },
   heroSubtitle: {
-    fontSize: 13,
-    marginTop: 4,
+    fontSize: 12,
+    marginTop: 2,
   },
   modeCard: {
     marginHorizontal: 16,
-    marginTop: 0,
+    marginBottom: 6,
+    flexDirection: "row",
     overflow: "hidden",
   },
+  activeAccent: {
+    width: 3,
+  },
   modeRow: {
+    flex: 1,
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 14,
@@ -187,8 +218,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  divider: {
-    height: StyleSheet.hairlineWidth,
-    marginLeft: 66,
+  checkCircleEmpty: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    borderWidth: 1.5,
   },
 });
