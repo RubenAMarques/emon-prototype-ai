@@ -2,6 +2,7 @@ import { Ionicons, MaterialCommunityIcons, Feather } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import {
+  LayoutChangeEvent,
   Platform,
   Pressable,
   ScrollView,
@@ -22,6 +23,11 @@ export default function EMONScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const [activePeriod, setActivePeriod] = useState("All");
+  const [chartWidth, setChartWidth] = useState(0);
+
+  const onBarsLayout = (e: LayoutChangeEvent) => {
+    setChartWidth(e.nativeEvent.layout.width);
+  };
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
@@ -75,16 +81,17 @@ export default function EMONScreen() {
         <Text style={[styles.chartSubtitle, { color: colors.mutedForeground }]}>Lifetime values of your system</Text>
         <View style={styles.chartContainer}>
           {/* Bars + grid lines */}
-          <View style={styles.barsWrapper}>
-            {/* Grid lines (drawn first, behind bars) */}
-            {AXIS_VALUES.map((v) => (
+          <View style={styles.barsWrapper} onLayout={onBarsLayout}>
+            {/* Grid lines — same formula as axis labels: i / (n-1) * chartWidth */}
+            {AXIS_VALUES.map((_, i) => (
               <View
-                key={v}
+                key={i}
                 style={[
                   styles.gridLine,
                   {
-                    left: `${(v / AXIS_MAX) * 100}%` as unknown as number,
+                    left: chartWidth > 0 ? (i / (AXIS_VALUES.length - 1)) * chartWidth : 0,
                     backgroundColor: colors.border,
+                    opacity: chartWidth > 0 ? 1 : 0,
                   },
                 ]}
               />
@@ -108,12 +115,16 @@ export default function EMONScreen() {
             </View>
           </View>
 
-          {/* Axis labels + kWh inline */}
-          <View style={styles.chartAxis}>
-            {AXIS_VALUES.map((v) => (
-              <Text key={v} style={[styles.axisLabel, { color: colors.mutedForeground }]}>{v}</Text>
-            ))}
-            <Text style={[styles.axisLabel, { color: colors.mutedForeground }]}>kWh</Text>
+          {/* Axis labels: ticks row matches barsWrapper width exactly; kWh appended */}
+          <View style={styles.chartAxisRow}>
+            <View style={[styles.chartAxisTicks, chartWidth > 0 ? { width: chartWidth } : { flex: 1 }]}>
+              {AXIS_VALUES.map((v) => (
+                <Text key={v} style={[styles.axisLabel, { color: colors.mutedForeground }]}>
+                  {v}
+                </Text>
+              ))}
+            </View>
+            <Text style={[styles.axisLabelUnit, { color: colors.mutedForeground }]}>kWh</Text>
           </View>
         </View>
       </View>
@@ -297,13 +308,13 @@ const styles = StyleSheet.create({
   },
   barRow: {
     flexDirection: "row",
-    height: 32,
+    height: 38,
     marginBottom: 6,
     zIndex: 1,
   },
   pinkBarRow: {
     flexDirection: "row",
-    height: 32,
+    height: 38,
     zIndex: 1,
   },
   barSegment: {
@@ -315,13 +326,22 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "600",
   },
-  chartAxis: {
+  chartAxisRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginTop: 4,
+  },
+  chartAxisTicks: {
+    flex: 1,
     flexDirection: "row",
     justifyContent: "space-between",
-    marginTop: 4,
   },
   axisLabel: {
     fontSize: 10,
+  },
+  axisLabelUnit: {
+    fontSize: 10,
+    marginLeft: 4,
   },
   metricCard: {
     marginHorizontal: 16,
